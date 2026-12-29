@@ -13,6 +13,20 @@ struct Dashboard: View {
   @StateObject private var bonjour = Bonjour()
   @State private var devices = [Device]()
   @State private var selection: String?
+  @State private var portTarget: DeviceTarget?
+  @State private var advertised = ""
+  @State private var wakeNetwork: LocalNetwork?
+  @State private var wakeMAC = ""
+  @State private var wakeLabel = ""
+  func openWake(_ lan: LocalNetwork, _ row: Device?) {
+    wakeMAC = row?.mac ?? ""
+    wakeLabel = row?.displayName ?? ""
+    wakeNetwork = lan
+  }
+  func openPorts(_ target: DeviceTarget, _ row: Device) {
+    advertised = row.ports
+    portTarget = target
+  }
   @State private var network = "auto"
   @State private var interfaces = LocalNetwork.current()
   @State private var monitor = false
@@ -98,6 +112,9 @@ struct Dashboard: View {
   var body: some View {
     let list = rows
     let allRows = inventory
+    let selected = list.first(where: { $0.id == selection })
+    let peer = selected.flatMap { DeviceTarget($0, networks: interfaces) }
+    let wakeLAN = peer?.lan ?? active.flatMap { $0.eligible ? $0 : nil }
     VStack(spacing: 0) {
       HStack(spacing: 14) {
         Image(systemName: "network").font(.largeTitle).foregroundStyle(.teal)
@@ -218,6 +235,11 @@ struct Dashboard: View {
         )
         .contextMenu(forSelectionType: String.self) { ids in
           if let id = ids.first, let row = list.first(where: { $0.id == id }) {
+            if let target = DeviceTarget(row, networks: interfaces) {
+              Button("Wake-on-LAN") { openWake(target.lan, row) }
+              Button("Проверить TCP-порты") { openPorts(target, row) }
+              Divider()
+            }
             Button("Изменить имя") {
               selection = id
               editing = true
@@ -263,7 +285,12 @@ struct Dashboard: View {
           Toggle("Справочник LanScan", isOn: $useReference).help(
             "Дополнять пустые поля модели и SMB по MAC из локального снимка LanScan")
         }
-        Text("Устройств: " + String(list.count)).monospacedDigit()
+        Button("Wake-on-LAN", systemImage: "power") {
+          if let wakeLAN { openWake(wakeLAN, peer == nil ? nil : selected) }
+        }.disabled(wakeLAN == nil).help("Разбудить по MAC в текущей сети")
+        Button("Порты", systemImage: "cable.connector") {
+          if let peer, let selected { openPorts(peer, selected) }
+        }.disabled(peer == nil).help("Выберите другое устройство в локальной сети для проверки TCP")
         Button("Экспорт CSV") { export(list) }.disabled(list.isEmpty)
 
       }.padding(12)
@@ -299,6 +326,8 @@ struct Dashboard: View {
           }.padding(24).frame(width: 360)
         }
       }
+      .sheet(item: $wakeNetwork) { lan in WakePanel(lan: lan, label: wakeLabel, mac: wakeMAC) }
+      .sheet(item: $portTarget) { target in PortsPanel(target: target, announced: advertised) }
       .sheet(isPresented: $showAI) { AssistantPanel(report: report, key: $sessionKey) }
       .onAppear {
         edits = (try? JSONDecoder().decode([String: [String: String]].self, from: aliases)) ?? [:]
@@ -330,6 +359,12 @@ struct Dashboard: View {
       if let seen = d.confirmed {
         Text("Ответ на ping · " + seen.formatted(date: .abbreviated, time: .standard)).font(
           .caption)
+      }
+      if let target = DeviceTarget(d, networks: interfaces) {
+        HStack {
+          Button("Wake-on-LAN") { openWake(target.lan, d) }
+          Button("Порты") { openPorts(target, d) }
+        }
       }
       if !d.v4.isEmpty {
         Button("Открыть SMB в Finder") {

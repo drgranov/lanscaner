@@ -116,4 +116,30 @@ check(item.model == "new" && item.smb.name == "current", "live values win")
 check(
   Inventory.csv([item]).components(separatedBy: "\r\n")[0].split(separator: ",").count
     == item.fields.count, "CSV header")
+let wol = try DeviceTarget.magicPacket("00-11-22-33-44-55")
+check(wol.count == 102 && wol.prefix(6).allSatisfy { $0 == 255 }, "Wake-on-LAN header")
+check(
+  Array(wol.dropFirst(6))
+    == Array(repeating: [UInt8(0), 17, 34, 51, 68, 85], count: 16).flatMap { $0 },
+  "Wake-on-LAN repeated MAC")
+check(
+  [
+    "", "00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF", "01:11:22:33:44:55", "00:11:22:33:44:gg",
+    "00:11:22:33:44",
+  ].allSatisfy { (try? DeviceTarget.magicPacket($0)) == nil }, "reject malformed or group MAC")
+let targetRow = Device(
+  network: lan.interface, mac: "00:11:22:33:44:55", vendor: "Example", addresses: ["192.168.4.70"])
+check(DeviceTarget(targetRow, networks: [lan]) != nil, "selected local device")
+var outside = targetRow
+outside.addresses = ["192.168.5.70"]
+check(DeviceTarget(outside, networks: [lan]) == nil, "ignore other network")
+outside.addresses = [LocalNetwork.ip(lan.address)]
+check(DeviceTarget(outside, networks: [lan]) == nil, "exclude this Mac")
+check(
+  DeviceTarget.State.classify(0) == .open && DeviceTarget.State.classify(ECONNREFUSED) == .refused,
+  "TCP reachability")
+check(
+  DeviceTarget.State.classify(ETIMEDOUT) == .timeout
+    && DeviceTarget.State.classify(ENETUNREACH) == .unavailable,
+  "distinguish timeout and routing failure")
 print(count, "passed")

@@ -2,7 +2,8 @@ import Foundation
 import IOKit
 import Network
 
-struct LocalNetwork: Equatable, Sendable {
+struct LocalNetwork: Equatable, Sendable, Identifiable {
+  var id: String { label }
   let interface: String
   let address: UInt32
   let mask: UInt32
