@@ -1,0 +1,82 @@
+import Foundation
+
+final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, ObservableObject {
+  @Published var names = [String: Set<String>]()
+  @Published var ports = [String: Set<Int>]()
+  @Published var models = [String: String]()
+  @Published var failed = false
+  private var browsers = [NetServiceBrowser]()
+  private var services = [NetService]()
+  func start() {
+    stop()
+    names = [:]
+    models = [:]
+    ports = [:]
+    failed = false
+    for kind in [
+      "_smb._tcp.", "_ipp._tcp.", "_airplay._tcp.", "_workstation._tcp.", "_googlecast._tcp.",
+      "_raop._tcp.", "_ipps._tcp.", "_hap._tcp.", "_companion-link._tcp.", "_http._tcp.",
+      "_device-info._tcp.",
+    ] {
+      let browser = NetServiceBrowser()
+      browsers.append(browser)
+      browser.delegate = self
+      browser.searchForServices(ofType: kind, inDomain: "local.")
+    }
+  }
+  func stop() {
+    for browser in browsers {
+      browser.delegate = nil
+      browser.stop()
+    }
+    for service in services {
+      service.delegate = nil
+      service.stop()
+    }
+    browsers.removeAll()
+    services.removeAll()
+  }
+  func netServiceBrowser(_ browser: NetServiceBrowser, didNotSearch errorDict: [String: NSNumber]) {
+    failed = true
+  }
+  func netServiceBrowser(
+    _ browser: NetServiceBrowser, didFind service: NetService, moreComing: Bool
+  ) {
+    services.append(service)
+    service.delegate = self
+    service.resolve(withTimeout: 4)
+  }
+  func netServiceDidResolveAddress(_ sender: NetService) {
+    for data in sender.addresses ?? [] {
+      var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+      let status = data.withUnsafeBytes { raw -> Int32 in
+        guard let ptr = raw.baseAddress else { return -1 }
+        return getnameinfo(
+          ptr.assumingMemoryBound(to: sockaddr.self), socklen_t(data.count), &host,
+          socklen_t(host.count), nil, 0, NI_NUMERICHOST)
+      }
+      if status == 0 {
+        let ip = String(cString: host).components(separatedBy: "%")[0]
+        if sender.type.contains("._tcp"), (1...65535).contains(sender.port) {
+          ports[ip, default: []].insert(sender.port)
+        }
+        if let txt = sender.txtRecordData() {
+          let info = NetService.dictionary(fromTXTRecord: txt)
+          for key in ["model", "ty", "md", "am"] {
+            if let bytes = info[key], let value = String(data: bytes, encoding: .utf8),
+              !value.isEmpty
+            {
+              models[ip] = value
+              break
+            }
+          }
+        }
+        names[ip, default: []].insert(sender.name)
+        if let hostname = sender.hostName {
+          names[ip, default: []].insert(
+            hostname.trimmingCharacters(in: CharacterSet(charactersIn: ".")))
+        }
+      }
+    }
+  }
+}
