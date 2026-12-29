@@ -1,0 +1,13 @@
+.DS_Store
+*.app/
+.build/
+DerivedData/
+.env*
+*.csv
+*.log
+*.p12
+*.pem
+*.key
+LanScan-reference.json
+graphify-out/
+work/
