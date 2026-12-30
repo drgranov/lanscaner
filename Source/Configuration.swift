@@ -173,7 +173,7 @@ struct Column: Identifiable {
     self.path = path
     self.width = width
   }
-  static let full: [Self] = [
+  @MainActor static let full: [Self] = [
     Column("Идентификация", \.model, 185), Column("DNS", \.dns), Column("mDNS", \.mdns),
     Column("Имя SMB", \.smb.name), Column("Домен SMB", \.smb.group),
     Column("TCP-порты", \.ports, 120),

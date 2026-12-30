@@ -50,7 +50,16 @@ struct LocalNetwork: Equatable, Sendable, Identifiable {
     return result.sorted { $0.interface < $1.interface }
   }
   func includes(_ d: Device) -> Bool {
-    (d.network == interface || d.network == "Bonjour") && d.addresses.contains(where: contains)
+    scoped(d) != nil
+  }
+  func scoped(_ device: Device, range: LocalSpan? = nil) -> Device? {
+    guard device.network == interface || device.network == "Bonjour",
+      range?.fits(self) ?? true else { return nil }
+    var row = device
+    row.addresses = device.addresses.filter { ip in
+      ip.contains(":") || (range?.contains(ip) ?? contains(ip))
+    }
+    return row.v4.isEmpty ? nil : row
   }
   // One echo per address on the directly connected home link. No routed targets.
   func check(range: LocalSpan?, limit: Int, progress: @escaping @Sendable (Int, Int) async -> Void)
@@ -116,7 +125,7 @@ struct LocalNetwork: Equatable, Sendable, Identifiable {
       }
     }
     return rc == 0
-      ? String(cString: host).trimmingCharacters(in: CharacterSet(charactersIn: ".")) : nil
+      ? String(decoding: host.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self).trimmingCharacters(in: CharacterSet(charactersIn: ".")) : nil
   }
 }
 
@@ -148,7 +157,7 @@ extension LocalNetwork {
     var buffer = [CChar](repeating: 0, count: 256)
     var length = buffer.count
     guard sysctlbyname("hw.model", &buffer, &length, nil, 0) == 0 else { return "Mac" }
-    return String(cString: buffer)
+    return String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
   }()
 }
 func marketingName() -> String? {

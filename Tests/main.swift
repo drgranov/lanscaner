@@ -11,7 +11,7 @@ let sample = """
   fe80::1%en0 00:01:02:0a:0b:0c en0 2s R
   """
 var count = 0
-func check(_ ok: Bool, _ name: String) {
+@MainActor func check(_ ok: Bool, _ name: String) {
   if !ok { fatalError(name) }
   count += 1
   print("PASS", name)
@@ -142,4 +142,37 @@ check(
   DeviceTarget.State.classify(ETIMEDOUT) == .timeout
     && DeviceTarget.State.classify(ENETUNREACH) == .unavailable,
   "distinguish timeout and routing failure")
+if let peer = DeviceTarget(targetRow, networks: [lan]) {
+  check(
+    peer.finderURL(for: .files, result: .open)?.absoluteString == "smb://192.168.4.70",
+    "SMB Finder URL for selected host")
+  check(
+    [nil, DeviceTarget.State.timeout, .unavailable, .refused].allSatisfy {
+      peer.finderURL(for: .files, result: $0) == nil
+    }, "no Finder shortcut without confirmed TCP 445")
+  check(
+    DeviceTarget.Service.allCases.filter { $0 != .files }.allSatisfy {
+      peer.finderURL(for: $0, result: .open) == nil
+    }, "ignore non-SMB services")
+}
+let multi = Device(network: lan.interface, mac: "00:01:02:03:04:05", vendor: "",
+  addresses: ["192.168.4.2", "fe80::1", "192.168.4.70"])
+let narrowed = lan.scoped(multi, range: sub)
+check(narrowed?.addresses == ["fe80::1", "192.168.4.70"] && narrowed?.id == multi.id,
+  "secondary IPv4 and stable device selection")
+check(narrowed.flatMap { DeviceTarget($0, networks: [lan]) }?.ip == "192.168.4.70",
+  "actions use in-range IP")
+check(lan.scoped(multi, range: LocalSpan(lan, "192.168.4.8", "192.168.4.9")) == nil,
+  "IPv6 alone cannot match an IPv4 subrange")
+let enriched = Inventory.withBonjour([multi], names: ["192.168.4.2": ["Other"], "192.168.4.70": ["Disk"]],
+  models: ["192.168.4.2": "Other", "192.168.4.70": "NAS"],
+  ports: ["192.168.4.2": [80], "192.168.4.70": [445]]) { lan.scoped($0, range: sub) }
+check(enriched.first?.names == ["Disk"] && enriched.first?.model == "NAS" && enriched.first?.ports == "445",
+  "Bonjour metadata respects scope")
+let ambiguous = Inventory.withBonjour([rows[0], duplicate], names: ["192.0.2.1": ["Disk"]],
+  models: ["192.0.2.1": "NAS"], ports: ["192.0.2.1": [445]]) { $0.network == rows[0].network ? $0 : nil }
+check(!ambiguous.isEmpty && ambiguous.allSatisfy { $0.names.isEmpty && $0.model.isEmpty && $0.ports.isEmpty },
+  "ambiguous Bonjour metadata remains hidden after filtering")
+check(DeviceQuery("  ").matches(multi) && DeviceQuery("192.168 -printer").matches(multi),
+  "empty and negative queries")
 print(count, "passed")

@@ -114,6 +114,11 @@ struct DeviceTarget: Identifiable, Sendable {
       }
     }
   }
+  func finderURL(for service: Service, result: State?) -> URL? {
+    guard service == .files, result == .open, lan.contains(ip) else { return nil }
+    return URL(string: "smb://" + ip)
+  }
+
   // A single TCP handshake to a standard service. Never send application data.
   func check(_ service: Service) throws -> State {
     guard let address = LocalNetwork.value(ip), lan.contains(ip), address != lan.address else {

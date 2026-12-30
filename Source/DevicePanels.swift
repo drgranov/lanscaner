@@ -77,6 +77,27 @@ struct PortsPanel: View {
   @State private var current: DeviceTarget.Service?
   @State private var error = ""
   @State private var task: Task<Void, Never>?
+  private func openShares(_ url: URL) {
+    do {
+      try DeviceTarget.validate(target.lan)
+      guard
+        let finder = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.finder")
+      else {
+        error = "Не удалось найти Finder."
+        return
+      }
+      error = ""
+      NSWorkspace.shared.open([url], withApplicationAt: finder, configuration: .init()) {
+        _, failure in
+        if let failure {
+          DispatchQueue.main.async {
+            error = "Не удалось открыть Finder. " + failure.localizedDescription
+          }
+        }
+      }
+    } catch { self.error = error.localizedDescription }
+  }
+
   func run() {
     results = [:]
     error = ""
@@ -101,22 +122,41 @@ struct PortsPanel: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       Label("Проверка TCP-портов", systemImage: "cable.connector").font(.title2.bold())
-      Text(target.name + "   ·   " + target.ip + "   ·   " + target.lan.interface).lineLimit(2)
+      Text(
+        (target.name == target.ip
+          ? [target.ip, target.lan.interface] : [target.name, target.ip, target.lan.interface])
+          .joined(separator: "   ·   ")
+      ).lineLimit(2)
         .textSelection(.enabled)
       Divider()
       ForEach(DeviceTarget.Service.allCases) { service in
-        HStack {
-          Text(String(service.rawValue)).monospacedDigit().frame(width: 44, alignment: .leading)
-          Text(service.name)
-          Spacer()
-          if service == current {
-            ProgressView().controlSize(.small)
-          } else if let state = results[service] {
-            Text(state.rawValue).foregroundStyle(state == .open ? Color.green : Color.secondary)
-          } else {
-            Text("—").foregroundStyle(.secondary)
-          }
-        }.frame(height: 20)
+        if let url = target.finderURL(for: service, result: results[service]) {
+          Button {
+            openShares(url)
+          } label: {
+            HStack(spacing: 8) {
+              Text(String(service.rawValue)).monospacedDigit().frame(width: 44, alignment: .leading)
+              Text(service.name)
+              Spacer()
+              Text("Доступен").foregroundStyle(.green)
+              Label("Открыть в Finder", systemImage: "folder").foregroundStyle(Color.accentColor)
+            }.frame(height: 26).contentShape(Rectangle())
+          }.buttonStyle(.plain).accessibilityLabel("Открыть общие папки SMB в Finder")
+            .help("Открыть " + url.absoluteString + " в Finder")
+        } else {
+          HStack {
+            Text(String(service.rawValue)).monospacedDigit().frame(width: 44, alignment: .leading)
+            Text(service.name)
+            Spacer()
+            if service == current {
+              ProgressView().controlSize(.small)
+            } else if let state = results[service] {
+              Text(state.rawValue).foregroundStyle(state == .open ? Color.green : Color.secondary)
+            } else {
+              Text("—").foregroundStyle(.secondary)
+            }
+          }.frame(height: 20)
+        }
       }
       Divider()
       if !announced.isEmpty {

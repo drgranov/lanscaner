@@ -59,15 +59,14 @@ struct Dashboard: View {
     }
     return interfaces.first { $0.interface == network }
   }
-  var inventory: [Device] { Inventory.withBonjour(devices, names: bonjour.names) }
   var scoped: [Device] {
-    inventory.filter { d in
-      if let range {
-        guard let active, range.fits(active) else { return false }
-        return active.includes(d) && d.addresses.contains(where: range.contains)
-      }
-      if network == "auto" { return active?.includes(d) ?? true }
-      return network.isEmpty || d.network == network
+    let target = active
+    return Inventory.withBonjour(
+      devices, names: bonjour.names, models: bonjour.models, ports: bonjour.ports
+    ) { device in
+      if let range { return target?.scoped(device, range: range) }
+      if network == "auto", let target { return target.scoped(device) }
+      return network == "auto" || network.isEmpty || device.network == network ? device : nil
     }
   }
   @State private var search = ""
@@ -82,22 +81,20 @@ struct Dashboard: View {
   ]
   @AppStorage("aliases") private var aliases = Data()
   @State private var edits = [String: [String: String]]()
-  var rows: [Device] {
+  func rows(_ scoped: [Device]) -> [Device] {
+    let query = DeviceQuery(search)
     return scoped.map { item in
       var d = item
       d.alias = edits[d.id]?["alias"] ?? ""
       d.link = edits[d.id]?["link"] ?? ""
-      d.ports = Set(d.addresses.flatMap { bonjour.ports[$0] ?? [] }).sorted().map(String.init)
-        .joined(separator: ", ")
       d.note = edits[d.id]?["note"] ?? ""
       d.confirmed = confirmed[d.id]
       d.isThisMac = interfaces.contains {
         $0.interface == d.network && d.addresses.contains(LocalNetwork.ip($0.address))
       }
-      d.dns = d.isThisMac ? Host.current().localizedName ?? "Этот Mac" : resolved[d.id] ?? ""
+      d.dns = resolved[d.id] ?? ""
       d.mdns = multicast[d.id] ?? ""
       d.smb = windows[d.id] ?? SMBName("")
-      d.model = d.addresses.compactMap { bonjour.models[$0] }.first ?? ""
       if d.isThisMac {
         d.mdns = Host.current().localizedName ?? ""
         d.model = LocalNetwork.model
@@ -106,12 +103,13 @@ struct Dashboard: View {
       d.pingRank = d.isThisMac || latest.contains(d.id) ? 2 : checked.contains(d.id) ? 1 : 0
       if useReference { ReferenceLabel.all[d.mac]?.fill(&d) }
       return d
-    }.filter { $0.matches(search) }.sorted(
+    }.filter(query.matches).sorted(
       using: sort)
   }
   var body: some View {
-    let list = rows
-    let allRows = inventory
+    let scopedRows = scoped
+    let list = rows(scopedRows)
+    let sources = bonjour.names.isEmpty && network != "Bonjour" ? [] : ["Bonjour"]
     let selected = list.first(where: { $0.id == selection })
     let peer = selected.flatMap { DeviceTarget($0, networks: interfaces) }
     let wakeLAN = peer?.lan ?? active.flatMap { $0.eligible ? $0 : nil }
@@ -120,7 +118,7 @@ struct Dashboard: View {
         Image(systemName: "network").font(.largeTitle).foregroundStyle(.teal)
         VStack(alignment: .leading) {
           Text("Устройства сети").font(.title2.bold())
-          Text("В списке \(list.count) из \(scoped.count)").foregroundStyle(.secondary)
+          Text("В списке \(list.count) из \(scopedRows.count)").foregroundStyle(.secondary)
         }
         Spacer()
         Picker(
@@ -136,7 +134,7 @@ struct Dashboard: View {
           Text("Локальная сеть").tag("auto")
           Text("Все интерфейсы").tag("")
           ForEach(
-            Set(allRows.map { $0.network } + interfaces.map { $0.interface }).sorted(), id: \.self
+            Set(sources + devices.map { $0.network } + interfaces.map { $0.interface }).sorted(), id: \.self
           ) { Text($0).tag($0) }
         }.labelsHidden().frame(width: 165).disabled(loading)
         TextField("Поиск по всем полям", text: $search).textFieldStyle(.roundedBorder).frame(
@@ -169,8 +167,15 @@ struct Dashboard: View {
         Button("Имя", systemImage: "pencil") { editing = true }.disabled(
           !list.contains { $0.id == selection && !$0.mac.isEmpty })
         Button("Очистить", systemImage: "trash") {
+          generation = UUID()
           devices = []
-          bonjour.names = [:]
+          confirmed = [:]
+          resolved = [:]
+          multicast = [:]
+          windows = [:]
+          latest = []
+          checked = []
+          bonjour.reset()
           selection = nil
           monitor = false
           status = "Результаты очищены"
@@ -258,7 +263,7 @@ struct Dashboard: View {
             ContentUnavailableView(
               loading ? "Обновление…" : "Нет записей", systemImage: "network",
               description: Text(
-                allRows.isEmpty
+                devices.isEmpty && bonjour.names.isEmpty
                   ? "Таблицы соседей пусты или недоступны." : "Измените фильтр поиска."))
           }
         }
@@ -302,6 +307,7 @@ struct Dashboard: View {
         }
       }
       .onDisappear {
+        generation = UUID()
         job?.cancel()
         sessionKey = ""
       }
@@ -427,8 +433,9 @@ struct Dashboard: View {
         bonjour.stop()
       }
       do {
-        devices = try await Task.detached { try Inventory.snapshot() }.value
+        let initial = try await Task.detached { try Inventory.snapshot() }.value
         try Task.checkCancellation()
+        devices = initial
         var answers = Set<String>()
         if scan, let target {
           answers = try await target.check(range: range, limit: parallelism) { done, total in
@@ -440,10 +447,11 @@ struct Dashboard: View {
           try await Task.sleep(for: .seconds(5))
         }
         try Task.checkCancellation()
-        devices = try await Task.detached { try Inventory.snapshot() }.value
+        let updated = try await Task.detached { try Inventory.snapshot() }.value
         try Task.checkCancellation()
+        devices = updated
         if let target {
-          let local = devices.filter { d in target.includes(d) && (range?.contains(d.v4) ?? true) }
+          let local = devices.compactMap { target.scoped($0, range: range) }
           if scan { checked = Set(local.map(\.id)) }
           for d in local where d.addresses.contains(where: answers.contains) {
             latest.insert(d.id)
@@ -467,12 +475,12 @@ struct Dashboard: View {
             }
           }
         }
-        if target != nil {
+        if target != nil && !devices.isEmpty {
           status = "Определение имён…"
           try await Task.sleep(for: .seconds(scan ? 4.2 : 3.1))
         }
         if range == nil && !network.isEmpty && network != "auto"
-          && !inventory.contains(where: { $0.network == network }) && active == nil
+          && !devices.contains(where: { $0.network == network }) && network != "Bonjour" && active == nil
         {
           network = "auto"
         }

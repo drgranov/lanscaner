@@ -7,12 +7,15 @@ final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, Ob
   @Published var failed = false
   private var browsers = [NetServiceBrowser]()
   private var services = [NetService]()
-  func start() {
+  func reset() {
     stop()
     names = [:]
     models = [:]
     ports = [:]
     failed = false
+  }
+  func start() {
+    reset()
     for kind in [
       "_smb._tcp.", "_ipp._tcp.", "_airplay._tcp.", "_workstation._tcp.", "_googlecast._tcp.",
       "_raop._tcp.", "_ipps._tcp.", "_hap._tcp.", "_companion-link._tcp.", "_http._tcp.",
@@ -50,13 +53,13 @@ final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, Ob
     for data in sender.addresses ?? [] {
       var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
       let status = data.withUnsafeBytes { raw -> Int32 in
-        guard let ptr = raw.baseAddress else { return -1 }
+        guard raw.count >= MemoryLayout<sockaddr>.size, let ptr = raw.baseAddress else { return -1 }
         return getnameinfo(
           ptr.assumingMemoryBound(to: sockaddr.self), socklen_t(data.count), &host,
           socklen_t(host.count), nil, 0, NI_NUMERICHOST)
       }
       if status == 0 {
-        let ip = String(cString: host).components(separatedBy: "%")[0]
+        let ip = String(decoding: host.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self).components(separatedBy: "%")[0]
         if sender.type.contains("._tcp"), (1...65535).contains(sender.port) {
           ports[ip, default: []].insert(sender.port)
         }

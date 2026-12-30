@@ -32,7 +32,7 @@ struct Device: Identifiable {
   }
   var id: String { network + "/" + (mac.isEmpty ? addresses.joined(separator: ",") : mac) }
   var title: String { displayName.isEmpty ? (vendor.isEmpty ? mac : vendor) : displayName }
-  var v4: String { addresses.first { $0.contains(".") } ?? "" }
+  var v4: String { addresses.first { $0.contains(".") && !$0.contains(":") } ?? "" }
   var v6: String { addresses.first { $0.contains(":") } ?? "" }
   var fields: [String] {
     [
@@ -42,6 +42,13 @@ struct Device: Identifiable {
     ]
   }
   func matches(_ query: String) -> Bool {
+    DeviceQuery(query).matches(self)
+  }
+}
+
+struct DeviceQuery {
+  private var terms: [(text: String, excluded: Bool)] = []
+  init(_ query: String) {
     var parts = [String]()
     var token = ""
     var quoted = false
@@ -58,32 +65,43 @@ struct Device: Identifiable {
       }
     }
     if !token.isEmpty { parts.append(token) }
-    let values = fields
-    return parts.allSatisfy { part in
-      let neg = part.hasPrefix("-") && part.count > 1
-      let term = neg ? String(part.dropFirst()) : part
-      let found = values.contains { $0.localizedCaseInsensitiveContains(term) }
-      return neg ? !found : found
+    terms = parts.map { part in
+      let excluded = part.hasPrefix("-") && part.count > 1
+      return (excluded ? String(part.dropFirst()) : part, excluded)
+    }
+  }
+  func matches(_ device: Device) -> Bool {
+    guard !terms.isEmpty else { return true }
+    let fields = device.fields
+    return terms.allSatisfy { term in
+      fields.contains { $0.localizedCaseInsensitiveContains(term.text) } != term.excluded
     }
   }
 }
 
 enum Inventory {
-  static func withBonjour(_ devices: [Device], names: [String: Set<String>]) -> [Device] {
-    let counts = Dictionary(devices.flatMap(\.addresses).map { ($0, 1) }, uniquingKeysWith: +)
-    var result = devices.map { item in
-      var row = item
-      row.names = Set(row.addresses.filter { counts[$0] == 1 }.flatMap { names[$0] ?? [] }).sorted()
+  static func withBonjour(
+    _ devices: [Device], names: [String: Set<String>], models: [String: String] = [:],
+    ports: [String: Set<Int>] = [:], scope: (Device) -> Device? = { $0 }
+  ) -> [Device] {
+    // Count before filtering so a hidden interface cannot make an ambiguous IP appear unique.
+    var counts = [String: Int]()
+    for device in devices {
+      for ip in device.addresses { counts[ip, default: 0] += 1 }
+    }
+    var candidates = devices
+    for ip in names.keys.sorted() where counts[ip] == nil {
+      candidates.append(Device(network: "Bonjour", mac: "", vendor: "Без MAC", addresses: [ip]))
+    }
+    return candidates.compactMap { item in
+      guard var row = scope(item) else { return nil }
+      let unique = row.addresses.filter { counts[$0, default: 0] <= 1 }
+      row.names = Set(unique.flatMap { names[$0] ?? [] }).sorted()
+      row.model = unique.compactMap { models[$0] }.first ?? ""
+      row.ports = Set(unique.flatMap { ports[$0] ?? [] }).sorted().map(String.init)
+        .joined(separator: ", ")
       return row
     }
-    // Without a MAC we cannot safely attach a lasting alias or merge different addresses.
-    for ip in names.keys.sorted() where counts[ip] == nil {
-      result.append(
-        Device(
-          network: "Bonjour", mac: "", vendor: "Без MAC", addresses: [ip],
-          names: (names[ip] ?? []).sorted()))
-    }
-    return result
   }
 
   static let vendors: [String: String] = {
