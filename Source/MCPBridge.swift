@@ -38,7 +38,7 @@ final class MCPBridge: ObservableObject {
     let input = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     let output = try? JSONSerialization.jsonObject(with: reply) as? [String: Any]
     let tool = input?["name"] as? String ?? ""
-    let label = ["status", "database_status", "list_devices", "list_unidentified", "open_panel", "launch_app", "refresh_devices", "scan_network"].contains(tool) ? tool : "Неизвестный запрос"
+    let label = ["status", "database_status", "list_devices", "list_unidentified", "list_private_devices", "open_panel", "launch_app", "refresh_devices", "scan_network"].contains(tool) ? tool : "Неизвестный запрос"
     calls += 1
     lastCall = (label, Date(), output != nil && output?["error"] == nil)
     return reply

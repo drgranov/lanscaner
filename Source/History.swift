@@ -20,13 +20,14 @@ struct ScanRecord: Identifiable, Codable, Sendable {
   static func capture(_ devices: [Device], answers: Set<String>, ownIP: String) -> [Entry] {
     var seen = Set<String>()
     var result = [Entry]()
-    let owners = Dictionary(devices.flatMap(\.addresses).map { ($0, 1) }, uniquingKeysWith: +)
+    let owners = Inventory.owners(devices)
     for row in devices where !row.isThisMac && !row.addresses.contains(ownIP) && !row.v4.isEmpty {
       let response = row.addresses.first { answers.contains($0) && owners[$0] == 1 }
       let key = row.mac.isEmpty ? row.v4 : row.mac
       guard seen.insert(key).inserted else { continue }
       var observed = row
       observed.alias = ""
+      observed.linkedName = ""
       let identity = observed.identification
       result.append(Entry(id: key, name: String(identity.value.prefix(120)),
                           ip: response ?? row.v4, replied: response != nil,
@@ -72,6 +73,40 @@ struct ScanRecord: Identifiable, Codable, Sendable {
 struct ScanArchive: Codable, Sendable {
   private(set) var records = [ScanRecord]()
   static let limit = 100
+
+  struct Binding: Codable, Sendable, Identifiable {
+    let id: UUID
+    let name: String
+    let macs: Set<String>
+  }
+  private(set) var bindings: [String: [Binding]]?
+
+  func binding(_ mac: String, in scope: String) -> Binding? {
+    bindings?[scope]?.first { $0.macs.contains(mac) }
+  }
+
+  // An address can belong to one explicit binding in this scope. Never infer a link from IP.
+  @discardableResult
+  mutating func bind(scope: String, mac: String, name: String, members: Set<String>) -> Bool {
+    let clean = Device.cleanLabel(name)
+    guard !clean.isEmpty, members.contains(mac), members.allSatisfy({ key in
+      let parts = key.split(separator: ":", omittingEmptySubsequences: false)
+      return parts.count == 6 && parts.allSatisfy { $0.utf8.count == 2 && $0.allSatisfy(\.isHexDigit) }
+        && key == key.uppercased() && key != "00:00:00:00:00:00" && (UInt8(parts[0], radix: 16) ?? 1) & 1 == 0
+    }) else { return false }
+    let old = binding(mac, in: scope)
+    var groups = bindings?[scope] ?? []
+    groups.removeAll { $0.id == old?.id }
+    guard !groups.contains(where: { !$0.macs.isDisjoint(with: members) }) else { return false }
+    groups.append(Binding(id: old?.id ?? UUID(), name: clean, macs: members))
+    if bindings == nil { bindings = [:] }
+    bindings?[scope] = groups
+    return true
+  }
+
+  mutating func unbind(scope: String, mac: String) {
+    bindings?[scope]?.removeAll { $0.macs.contains(mac) }
+  }
 
   struct Profile: Codable, Sendable {
     var first: Date
@@ -123,7 +158,7 @@ struct ScanArchive: Codable, Sendable {
   }
   func write(_ file: URL) throws {
     let fm = FileManager.default
-    if records.isEmpty {
+    if records.isEmpty && (bindings?.values.allSatisfy { $0.isEmpty } ?? true) {
       if fm.fileExists(atPath: file.path) { try fm.removeItem(at: file) }
       return
     }

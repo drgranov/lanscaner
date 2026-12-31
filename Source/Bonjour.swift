@@ -1,6 +1,7 @@
 import Foundation
 
 final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, ObservableObject {
+  @Published var appleServices = [String: Set<String>]()
   @Published var names = [String: Set<String>]()
   @Published var ports = [String: Set<Int>]()
   @Published var models = [String: String]()
@@ -11,6 +12,7 @@ final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, Ob
   private var services = [NetService]()
   func reset() {
     stop()
+    appleServices = [:]
     names = [:]
     hosts = [:]
     shares = [:]
@@ -78,6 +80,11 @@ final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, Ob
               break
             }
           }
+        }
+        let kind = sender.type.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        if let label = ["_companion-link._tcp": "Companion Link", "_airplay._tcp": "AirPlay",
+                        "_raop._tcp": "RAOP"][kind] {
+          appleServices[ip, default: []].insert(label)
         }
         let service = Device.cleanLabel(sender.name)
         if !service.isEmpty {

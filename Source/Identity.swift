@@ -40,6 +40,11 @@ struct IdentityHistory {
       "modelSource": row.model.isEmpty ? "" : row.isThisMac ? "macOS"
         : row.source.contains("модель") ? "LanScan" : row.modelSource
     ]
+    fields["confidence"] = row.confidence
+    fields["linkedMACCount"] = row.linkedCount
+    if !row.linkedName.isEmpty { fields["bindingName"] = row.linkedName }
+    if !row.appleHint.isEmpty { fields["appleHint"] = row.appleHint }
+    if !row.appleServices.isEmpty { fields["appleServices"] = row.appleServices }
     let home = ["catalogName": row.homeName, "hint": row.homeHint].filter { !$0.value.isEmpty }
     if !home.isEmpty { fields["smartHome"] = home }
     let labels = ["dns": row.dns, "mdns": row.mdns, "netbios": row.netbios,

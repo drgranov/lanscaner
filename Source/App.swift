@@ -82,6 +82,8 @@ struct Dashboard: View {
   @State private var configured: LocalNetwork?
   @State private var range: LocalSpan?
   @State private var config = false
+  @State private var privateOnly = false
+  @State private var linking: Device?
   @State private var editing = false
   @State private var checked = Set<String>()
   @AppStorage("useReference") private var useReference = true
@@ -103,7 +105,7 @@ struct Dashboard: View {
     let target = active
     return Inventory.withBonjour(
       devices, names: bonjour.names, models: bonjour.models, ports: bonjour.ports,
-      hosts: bonjour.hosts, shares: bonjour.shares, descriptions: descriptions
+      hosts: bonjour.hosts, shares: bonjour.shares, appleServices: bonjour.appleServices, descriptions: descriptions
     ) { device in
       if let range { return target?.scoped(device, range: range) }
       if network == "auto", let target { return target.scoped(device) }
@@ -128,7 +130,8 @@ struct Dashboard: View {
   @State private var edits = [String: [String: String]]()
   func rows(_ scoped: [Device], includeAll: Bool = false) -> [Device] {
     let query = DeviceQuery(includeAll ? "" : search)
-    return scoped.map { item in
+    let owners = Inventory.owners(devices)
+    return scoped.filter { includeAll || !privateOnly || $0.localMAC }.map { item in
       var d = item
       if !d.mac.isEmpty { d.vendor = registry.vendor(d.mac) }
       d.alias = edits[d.id]?["alias"] ?? ""
@@ -138,13 +141,14 @@ struct Dashboard: View {
       d.isThisMac = interfaces.contains {
         $0.interface == d.network && d.addresses.contains(LocalNetwork.ip($0.address))
       }
-      d.dns = resolved[d.id] ?? ""
-      d.mdns = multicast[d.id] ?? d.bonjourHost
+      let unique = owners[d.v4] == 1
+      d.dns = unique ? resolved[d.id] ?? "" : ""
+      d.mdns = unique ? multicast[d.id] ?? d.bonjourHost : d.bonjourHost
       if d.dns.lowercased().hasSuffix(".local") {
         if d.mdns.isEmpty { d.mdns = d.dns }
         d.dns = ""
       }
-      d.smb = windows[d.id] ?? SMBName("")
+      d.smb = unique ? windows[d.id] ?? SMBName("") : SMBName("")
       d.netbios = d.smb.name
       if d.smb.name.isEmpty { d.smb.name = d.smbService }
       if d.isThisMac {
@@ -158,6 +162,11 @@ struct Dashboard: View {
         d.dhcpSource = match.source
       }
       if !d.isThisMac, let key = HomeCatalog.key(d.mac) { d.homeName = catalog[key] ?? "" }
+      if !d.isThisMac, let group = history.archive.binding(d.mac, in: scopeLabel) {
+        d.linkedName = group.name
+        d.linkedCount = group.macs.count
+      }
+      if d.isThisMac { d.appleServices = [] }
       if let p = history.archive.profiles?[scopeLabel]?[d.mac], !d.isThisMac {
         d.pastName = p.name
         d.pastModel = p.model
@@ -179,7 +188,12 @@ struct Dashboard: View {
         Image(systemName: "network").font(.largeTitle).foregroundStyle(Theme.accent)
         VStack(alignment: .leading) {
           Text("Устройства сети").font(.title2.bold())
-          Text("В списке \(list.count) из \(scopedRows.count)").foregroundStyle(.secondary)
+          Menu {
+            Button("Все устройства") { privateOnly = false }
+            Button("Приватные MAC · " + String(scopedRows.filter(\.localMAC).count)) { privateOnly = true }
+          } label: {
+            Text((privateOnly ? "Приватные MAC · " : "В списке ") + String(list.count) + " из " + String(scopedRows.count))
+          }.menuStyle(.borderlessButton).fixedSize().help("Фильтр по локально назначенному MAC")
         }
         Spacer()
         Picker(
@@ -328,12 +342,21 @@ struct Dashboard: View {
             AddressCell(value: d.v4.isEmpty ? d.v6 : d.v4, kind: d.v4.isEmpty ? "IPv6" : "IPv4")
           }.width(min: 150, ideal: 160).customizationID("ipv4")
           TableColumn("Имя", value: \.nameForTable) { d in
-            Text(d.nameForTable.isEmpty ? "—" : d.nameForTable).fontWeight(.medium)
+            HStack(spacing: 5) {
+              ConfidenceBadge(device: d)
+              Text(d.nameForTable.isEmpty ? "—" : d.nameForTable).fontWeight(.medium)
               .help(d.displayName.isEmpty ? (d.pastName.isEmpty ? "Имя не определено" : "Из истории · " + d.pastName) : d.identification.origin + " · " + d.displayName)
-          }.width(min: 145, ideal: 175).customizationID("name")
+            }
+          }.width(min: 150, ideal: 185).customizationID("name")
           TableColumn("MAC", value: \.mac) { d in
-            AddressCell(value: d.mac, kind: "MAC")
-          }.width(min: 172, ideal: 185).customizationID("mac")
+            HStack(spacing: 4) {
+              if d.localMAC {
+                Image(systemName: "lock.fill").foregroundStyle(Theme.accent)
+                  .help("Локально назначенный MAC. Возможен частный адрес Wi-Fi.").accessibilityLabel("Локальный MAC")
+              }
+              AddressCell(value: d.mac, kind: "MAC")
+            }
+          }.width(min: 192, ideal: 210).customizationID("mac")
           TableColumn("Производитель", value: \.vendor).width(min: 190, ideal: 230).customizationID(
             "vendor")
           TableColumn("Ping", value: \.pingRank) { d in
@@ -362,6 +385,9 @@ struct Dashboard: View {
         )
         .contextMenu(forSelectionType: String.self) { ids in
           if let id = ids.first, let row = list.first(where: { $0.id == id }) {
+            if !row.isThisMac && !row.mac.isEmpty {
+              Button("Привязка и история MAC…") { linking = row }
+            }
             if let target = DeviceTarget(row, networks: interfaces) {
               Button("Wake-on-LAN") { openWake(target.lan, row) }
               Button("Проверить TCP-порты") { openPorts(target, row) }
@@ -483,6 +509,9 @@ struct Dashboard: View {
           }
         }
       }
+      .sheet(item: $linking) { row in
+        PrivateMACPanel(history: history, device: row, scope: scopeLabel, devices: rows(scoped, includeAll: true))
+      }
       .sheet(isPresented: $editing) {
         if let id = selection {
           VStack(alignment: .leading, spacing: 16) {
@@ -546,7 +575,7 @@ struct Dashboard: View {
             Text(d.mac + "  " + d.displayName).font(.caption).foregroundStyle(.secondary)
           }
           Spacer()
-          Button("Показать") { search = d.mac.isEmpty ? d.v4 : d.mac; selection = d.id; showHome = false }
+          Button("Показать") { privateOnly = false; search = d.mac.isEmpty ? d.v4 : d.mac; selection = d.id; showHome = false }
         }
       }.textSelection(.enabled)
       Text("Импорт заменяет справочник. Выберите core.device_registry из Home Assistant или JSON с полями mac и name. Совпавшие имена доступны через MCP при разрешённом чтении. Подсказки по модели и сетевым именам требуют проверки.").font(.caption).foregroundStyle(.secondary)
@@ -567,6 +596,12 @@ struct Dashboard: View {
       if !d.homeName.isEmpty { Text("Умный дом · MAC · " + d.homeName) }
       if !d.homeHint.isEmpty { Text("Подсказка · " + d.homeHint) }
       Text(d.title).font(.title3.bold())
+      HStack { ConfidenceBadge(device: d); Text(d.confidenceTitle) }
+      if !d.appleHint.isEmpty { Text("Подсказка · " + d.appleHint).font(.caption) }
+      if !d.mac.isEmpty && !d.isThisMac {
+        if d.linkedCount > 0 { Text(d.linkedName + " · MAC: " + String(d.linkedCount)) }
+        Button("Привязка и история MAC…") { linking = d }
+      }
       if let p = history.archive.profiles?[scopeLabel]?[d.mac] {
         VStack(alignment: .leading) {
           Text("В истории с " + p.first.formatted(date: .abbreviated, time: .omitted))
@@ -755,8 +790,8 @@ struct Dashboard: View {
                 batch.started = .now
               }
             }
-            latest = Set(devices.compactMap { target.scoped($0, range: range) }
-              .filter { $0.addresses.contains(where: replies.contains) }.map(\.id))
+            let local = devices.compactMap { target.scoped($0, range: range) }
+            latest = Inventory.respondingIDs(local, answers: replies)
           }
         } else {
           try await Task.sleep(for: .seconds(5))
@@ -789,12 +824,9 @@ struct Dashboard: View {
         }
         if let target {
           let local = devices.compactMap { target.scoped($0, range: range) }
-          latest = []
+          latest = Inventory.respondingIDs(local, answers: answers)
           if scan { checked = Set(local.map(\.id)) }
-          for d in local where d.addresses.contains(where: answers.contains) {
-            latest.insert(d.id)
-            confirmed[d.id] = Date()
-          }
+          for id in latest { confirmed[id] = Date() }
           for d in local where batch.addresses[d.id] != nil && batch.addresses[d.id] != d.v4 {
             resolved[d.id] = nil
             multicast[d.id] = nil
@@ -990,7 +1022,7 @@ extension Dashboard {
       guard args.isEmpty, allowInventory else {
         return result(["error": "Включите «Обновление и сканирование» в настройках MCP"])
       }
-      guard !showHistory, !showConnector, !showRegistry, !showHome, !config, !editing, !showAI, portTarget == nil, wakeNetwork == nil else {
+      guard !showHistory, !showConnector, !showRegistry, !showHome, linking == nil, !config, !editing, !showAI, portTarget == nil, wakeNetwork == nil else {
         return result(["error": "Закройте диалоговое окно lanscaner"])
       }
       if loading {
@@ -1001,16 +1033,17 @@ extension Dashboard {
         guard loading else { return result(["error": status]) }
       }
     }
-    if ["list_devices", "list_unidentified"].contains(tool) && !shareDevices {
+    if ["list_devices", "list_unidentified", "list_private_devices"].contains(tool) && !shareDevices {
       return result(["error": "Доступ к списку устройств отключён в настройках MCP"])
     }
-    if tool == "open_panel" && (!shareDevices || !allowPanels || showConnector || showHistory || showRegistry || showHome) {
+    if tool == "open_panel" && (!shareDevices || !allowPanels || showConnector || showHistory || showRegistry || showHome || linking != nil) {
       return result(["error": "Проверьте разрешения MCP и закройте окно настроек"])
     }
     let list = rows(scoped)
     var summary: [String: Any] = ["visible": list.count, "updating": loading,
-      "filtered": !search.isEmpty, "pingReplies": list.filter { !$0.isThisMac && $0.pingRank == 2 }.count,
+      "filtered": privateOnly || !search.isEmpty, "pingReplies": list.filter { !$0.isThisMac && $0.pingRank == 2 }.count,
       "lastRefresh": lastRefresh?.ISO8601Format() ?? "unknown"]
+    if shareDevices { summary["privateMACs"] = list.filter(\.localMAC).count }
     summary["unnamed"] = list.filter { $0.displayName.isEmpty }.count
     summary["dhcpAvailable"] = dhcp != nil
     summary["serverVersion"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
@@ -1021,14 +1054,15 @@ extension Dashboard {
       summary["inventoryAllowed"] = allowInventory
       summary["operationId"] = generation.uuidString
       return result(summary)
-    case "list_devices", "list_unidentified":
+    case "list_devices", "list_unidentified", "list_private_devices":
       let term = (args["query"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
       let offset = args["offset"] as? Int ?? 0
       guard offset >= 0 else { return result(["error": "Invalid offset"]) }
       let evidence = IdentityHistory(history.archive.records, scope: scopeLabel)
       let matches = list.filter { d in
+        if tool == "list_private_devices" && !d.localMAC { return false }
         if tool == "list_unidentified" && !d.displayName.isEmpty { return false }
-        return term.isEmpty || ([d.displayName, d.vendor, d.model, d.mac, d.smb.name, d.mdns, d.dns, d.dhcp, d.pastName, d.pastModel] + d.addresses + d.names)
+        return term.isEmpty || ([d.displayName, d.vendor, d.model, d.mac, d.smb.name, d.mdns, d.dns, d.dhcp, d.pastName, d.pastModel, d.appleHint, d.linkedName] + d.addresses + d.names)
           .contains { $0.localizedCaseInsensitiveContains(term) }
       }
       let page = matches.dropFirst(offset).prefix(50)

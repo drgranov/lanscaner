@@ -52,6 +52,16 @@ final class HistoryStore: ObservableObject {
     alerts = granted
     UserDefaults.standard.set(granted, forKey: "history.alerts")
   }
+  func bind(scope: String, mac: String, name: String, members: Set<String>) -> Bool {
+    guard !unreadable, archive.bind(scope: scope, mac: mac, name: name, members: members) else { return false }
+    save()
+    return true
+  }
+  func unbind(scope: String, mac: String) {
+    guard !unreadable else { return }
+    archive.unbind(scope: scope, mac: mac)
+    save()
+  }
   func clear() {
     archive = ScanArchive()
     unreadable = false
@@ -181,10 +191,10 @@ struct HistoryPanel: View {
         Text("Последние 100 проверок на этом Mac").foregroundStyle(.secondary)
         Spacer()
         Button("Удалить историю…", role: .destructive) { confirm = true }
-          .disabled(records.isEmpty && history.problem.isEmpty)
+          .disabled(records.isEmpty && history.problem.isEmpty && (history.archive.bindings?.values.allSatisfy { $0.isEmpty } ?? true))
       }
     }.padding(22).frame(width: 720, height: 580).background(Theme.panel)
-      .alert("Удалить историю и накопленные сведения об устройствах?", isPresented: $confirm) {
+      .alert("Удалить историю, привязки MAC и сведения об устройствах?", isPresented: $confirm) {
         Button("Отмена", role: .cancel) {}
         Button("Удалить", role: .destructive) { history.clear() }
       }

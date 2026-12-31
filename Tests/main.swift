@@ -295,4 +295,51 @@ let deadline066 = PingDeadline()
 check(deadline066.received(exit: true, status: 0) && !deadline066.received(exit: false, status: 0), "only normal ping exit")
 deadline066.expire()
 check(!deadline066.received(exit: true, status: 0), "forced ping exit never counted")
+var handset = Device(network: "en0", mac: "06:11:22:33:44:55", vendor: "", addresses: ["192.0.2.1"])
+check(handset.localMAC && handset.confidence == "unknown" && handset.appleHint.isEmpty, "private address alone not an Apple hint")
+handset.appleServices = ["AirPlay"]
+check(handset.confidence == "probable" && !handset.appleHint.contains("iPhone"), "compatible service alone not iPhone")
+handset.mdns = "iPhone-Test.local"
+check(handset.appleHint.contains("iPhone") && handset.confidence == "probable", "mDNS hint")
+handset.mdns = ""
+handset.appleServices = []
+handset.linkedName = "Phone"
+handset.linkedCount = 2
+let proof = indexed.fields(for: handset, dhcp: nil)
+check(handset.displayName == "Phone" && handset.confidence == "confirmed" && proof["linkedMACCount"] as? Int == 2 && proof["confidence"] as? String == "confirmed", "MCP explicit binding")
+handset.alias = "Override"
+check(handset.displayName == "Override", "individual alias wins")
+check(ScanRecord.capture([handset], answers: [], ownIP: "192.0.2.2").first?.name == "", "manual identity not observed as network evidence")
+var book = ScanArchive()
+let previousMAC = "02:11:22:33:44:55"
+let otherMAC = "02:11:22:33:44:56"
+check(book.bind(scope: "test", mac: handset.mac, name: "Phone", members: [handset.mac, previousMAC]), "manual MAC history")
+check(book.binding(previousMAC, in: "test")?.id == book.binding(handset.mac, in: "test")?.id && book.binding(handset.mac, in: "other") == nil, "same scope only")
+check(!book.bind(scope: "test", mac: otherMAC, name: "X", members: [previousMAC,otherMAC]), "reject conflicting bindings")
+check(!book.bind(scope: "test", mac: "192.0.2.1", name: "X", members: ["192.0.2.1"]), "reject IP binding")
+let historyFile = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString).appending(path: "scans.json")
+try book.write(historyFile)
+var savedBook = try ScanArchive.read(historyFile)
+check(savedBook.binding(handset.mac, in: "test")?.macs.count == 2, "binding persistence before first scan")
+savedBook.unbind(scope: "test", mac: previousMAC)
+check(savedBook.binding(handset.mac, in: "test") == nil, "unlink group")
+try ScanArchive().write(historyFile)
+let conflictIP = "192.0.2.21"
+let uniqueIP = "192.0.2.22"
+let ownerA = Device(network: "en0", mac: "02:00:00:00:00:11", vendor: "", addresses: [conflictIP, uniqueIP])
+let ownerB = Device(network: "en1", mac: "02:00:00:00:00:22", vendor: "", addresses: [conflictIP])
+let scopedOwners = Inventory.withBonjour([ownerA,ownerB], names: [:],
+    appleServices: [conflictIP:["AirPlay"], uniqueIP:["RAOP"]]) { $0.network == "en0" ? $0 : nil }
+check(scopedOwners.count == 1 && scopedOwners.first?.appleServices == ["RAOP"], "Apple services scoped after resolving address conflicts")
+var secondOwner = ownerB
+secondOwner.network = "en0"
+check(Inventory.respondingIDs([ownerA,secondOwner], answers: [conflictIP]).isEmpty, "one ping cannot identify two devices")
+check(Inventory.respondingIDs([ownerA,secondOwner], answers: [uniqueIP,conflictIP]) == [ownerA.id], "reply on a unique second address")
+var blank = ownerA
+blank.alias = "  "
+check(blank.displayName.isEmpty && blank.confidence == "unknown", "blank alias is not an identity")
+blank.mdns = "Tablet.local"
+check(blank.displayName == blank.mdns && blank.confidence == "probable", "blank alias preserves observed name")
+let signedMAC = "+2:11:22:33:44:55"
+check(!book.bind(scope:"test", mac:signedMAC, name:"Fake", members:[signedMAC]), "signed MAC octet rejected")
 print(count, "passed")

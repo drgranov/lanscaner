@@ -1,4 +1,4 @@
-name: macOS CI
+name: macOS and Windows CI
 
 on:
   push:
@@ -32,3 +32,47 @@ jobs:
           swiftc --version
       - name: Run offline tests, build and verify local signature
         run: bash build.sh
+      - name: Verify packaged macOS app
+        run: |
+          ditto -xk lanscaner.zip "$RUNNER_TEMP/mac"
+          codesign --verify --strict --deep "$RUNNER_TEMP/mac/lanscaner.app"
+          test "$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/mac/lanscaner.app/Contents/Info.plist")" = "$(plutil -extract CFBundleShortVersionString raw Source/Info.plist)"
+
+  windows:
+    name: Windows x64 build and offline tests
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Compile, test and package
+        shell: powershell
+        run: ./Windows/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: lanscaner-Windows-x64.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish tested macOS and Windows archives
+    needs: [test, windows]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish 0.6.8]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+      - name: Publish 0.6.8
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp lanscaner.zip lanscaner-macOS-arm64.zip
+          sha256sum lanscaner-macOS-arm64.zip lanscaner-Windows-x64.zip > SHA256SUMS.txt
+          gh release create v0.6.8 --target "$GITHUB_SHA" --title 'lanscaner 0.6.8 · macOS и Windows' --notes-file docs/release-0.6.8.md lanscaner-macOS-arm64.zip lanscaner-Windows-x64.zip SHA256SUMS.txt

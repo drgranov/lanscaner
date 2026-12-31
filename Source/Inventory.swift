@@ -7,6 +7,9 @@ struct Device: Identifiable {
   var vendor: String
   var addresses = [String]()
   var names = [String]()
+  var linkedName = ""
+  var linkedCount = 0
+  var appleServices = [String]()
   var pastName = ""
   var pastModel = ""
   var nameForTable: String { displayName.isEmpty && !pastName.isEmpty ? "◷ " + pastName : displayName }
@@ -48,7 +51,9 @@ struct Device: Identifiable {
     return name
   }
   var identification: (value: String, origin: String) {
-    if !alias.isEmpty { return (alias, "Вручную") }
+    let label = alias.trimmingCharacters(in: .whitespacesAndNewlines)
+    if !label.isEmpty { return (label, "Вручную") }
+    if !linkedName.isEmpty { return (linkedName, "Привязка MAC") }
     if !mdns.isEmpty { return (mdns, isThisMac ? "Этот Mac" : "mDNS") }
     if !dns.isEmpty { return (dns, "DNS") }
     if !netbios.isEmpty { return (netbios, "NetBIOS") }
@@ -102,7 +107,7 @@ struct DeviceQuery {
   }
   func matches(_ device: Device) -> Bool {
     guard !terms.isEmpty else { return true }
-    let fields = device.fields + [device.homeName, device.homeHint, device.pastName, device.pastModel]
+    let fields = device.fields + [device.homeName, device.homeHint, device.pastName, device.pastModel, device.appleHint, device.confidenceTitle, device.linkedName]
     return terms.allSatisfy { term in
       fields.contains { $0.localizedCaseInsensitiveContains(term.text) } != term.excluded
     }
@@ -110,16 +115,25 @@ struct DeviceQuery {
 }
 
 enum Inventory {
+  static func owners(_ devices: [Device]) -> [String: Int] {
+    Dictionary(devices.flatMap(\.addresses).map { ($0, 1) }, uniquingKeysWith: +)
+  }
+
+  static func respondingIDs(_ local: [Device], answers: Set<String>) -> Set<String> {
+    let counts = owners(local)
+    return Set(local.filter { row in
+      row.addresses.contains { counts[$0] == 1 && answers.contains($0) }
+    }.map(\.id))
+  }
+
   static func withBonjour(
     _ devices: [Device], names: [String: Set<String>], models: [String: String] = [:],
     ports: [String: Set<Int>] = [:], hosts: [String: String] = [:],
-    shares: [String: String] = [:], descriptions: [String: SSDP.Label] = [:], scope: (Device) -> Device? = { $0 }
+    shares: [String: String] = [:], appleServices: [String: Set<String>] = [:],
+    descriptions: [String: SSDP.Label] = [:], scope: (Device) -> Device? = { $0 }
   ) -> [Device] {
     // Count before filtering so a hidden interface cannot make an ambiguous IP appear unique.
-    var counts = [String: Int]()
-    for device in devices {
-      for ip in device.addresses { counts[ip, default: 0] += 1 }
-    }
+    let counts = owners(devices)
     var candidates = devices
     for ip in names.keys.sorted() where counts[ip] == nil {
       candidates.append(Device(network: "Bonjour", mac: "", vendor: "Без MAC", addresses: [ip]))
@@ -127,6 +141,7 @@ enum Inventory {
     return candidates.compactMap { item in
       guard var row = scope(item) else { return nil }
       let unique = row.addresses.filter { counts[$0, default: 0] <= 1 }
+      row.appleServices = Set(unique.flatMap { appleServices[$0] ?? [] }).sorted()
       row.bonjourHost = unique.compactMap { hosts[$0] }.first ?? ""
       row.smbService = unique.compactMap { shares[$0] }.first ?? ""
       if let info = unique.compactMap({ descriptions[$0] }).first {
@@ -232,5 +247,39 @@ extension Device {
       }
     }
     return ""
+  }
+}
+
+extension Device {
+  var appleHint: String {
+    guard !isThisMac else { return "" }
+    var labels = [mdns] + names
+    if modelSource == "Bonjour" { labels.append(model) }
+    for label in labels {
+      let lower = label.lowercased()
+      for family in ["iPhone", "iPad", "MacBook", "HomePod", "AppleTV", "Apple Watch"] {
+        let prefix = family.lowercased()
+        if lower.hasPrefix(prefix), lower.dropFirst(prefix.count).first?.isLetter != true {
+          return family + " · Bonjour/mDNS"
+        }
+      }
+    }
+    return appleServices.isEmpty ? "" : "Совместимые службы · " + appleServices.joined(separator: ", ")
+  }
+
+  var confidence: String {
+    if isThisMac || !alias.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !linkedName.isEmpty {
+      return "confirmed"
+    }
+    if !displayName.isEmpty || !model.isEmpty || !appleHint.isEmpty || !homeName.isEmpty
+      || !pastName.isEmpty || !pastModel.isEmpty { return "probable" }
+    return "unknown"
+  }
+  var confidenceTitle: String {
+    switch confidence {
+    case "confirmed": "Подтверждено"
+    case "probable": "Предположительно"
+    default: "Неизвестно"
+    }
   }
 }
