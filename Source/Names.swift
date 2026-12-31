@@ -8,11 +8,12 @@ struct SMBName {
     for line in output.split(whereSeparator: { $0.isNewline }) {
       let parts = line.split(separator: ":", maxSplits: 1)
       guard parts.count == 2 else { continue }
-      let value = parts[1].trimmingCharacters(in: .whitespaces)
-      let key = parts[0].lowercased()
-      if key.contains("workgroup") {
+      let value = Device.cleanLabel(String(parts[1]))
+      guard !value.isEmpty else { continue }
+      let key = parts[0].trimmingCharacters(in: .whitespaces).lowercased()
+      if ["workgroup", "domain", "рабочая группа", "домен"].contains(key) {
         group = value
-      } else if key.contains("server") || key.contains("system name") {
+      } else if ["server", "system name", "netbios name", "server name", "сервер", "имя сервера"].contains(key) {
         name = value
       }
     }
@@ -46,15 +47,17 @@ struct SMBName {
 
 final class MulticastName {
   var value = ""
-  static func decode(_ data: [UInt8]) -> String? {
+  var multicast = true
+  static func decode(_ data: [UInt8], multicast: Bool = true) -> String? {
     var labels = [String]()
     var i = 0
     while i < data.count {
       let size = Int(data[i])
       i += 1
       if size == 0 {
-        guard labels.last?.lowercased() == "local", labels.count > 1 else { return nil }
-        return labels.joined(separator: ".")
+        guard !multicast || (labels.last?.lowercased() == "local" && labels.count > 1) else { return nil }
+        let name = Device.cleanLabel(labels.joined(separator: "."))
+        return name.isEmpty ? nil : name
       }
       guard size <= 63, i + size <= data.count,
         let s = String(bytes: data[i..<i + size], encoding: .utf8)
@@ -64,21 +67,23 @@ final class MulticastName {
     }
     return nil
   }
-  @MainActor static func resolve(_ ip: String, on lan: LocalNetwork) async -> String {
+  @MainActor static func resolve(_ ip: String, on lan: LocalNetwork, multicast: Bool = true) async -> String {
     let idx = if_nametoindex(lan.interface)
     guard idx > 0, lan.contains(ip) else { return "" }
     var ref: DNSServiceRef?
     let query = ip.split(separator: ".").reversed().joined(separator: ".") + ".in-addr.arpa."
     let box = MulticastName()
+    box.multicast = multicast
     let rc = DNSServiceQueryRecord(
-      &ref, UInt32(kDNSServiceFlagsForceMulticast), idx, query, UInt16(kDNSServiceType_PTR),
+      &ref, multicast ? UInt32(kDNSServiceFlagsForceMulticast) : 0, idx, query, UInt16(kDNSServiceType_PTR),
       UInt16(kDNSServiceClass_IN),
       { _, flags, _, err, _, _, _, len, bytes, _, ptr in
-        guard err == 0, flags & UInt32(kDNSServiceFlagsAdd) != 0, let bytes, let ptr,
-          let name = MulticastName.decode(
-            Array(UnsafeRawBufferPointer(start: bytes, count: Int(len))))
+        guard err == 0, flags & UInt32(kDNSServiceFlagsAdd) != 0, let bytes, let ptr else { return }
+        let record = Unmanaged<MulticastName>.fromOpaque(ptr).takeUnretainedValue()
+        guard let name = MulticastName.decode(
+            Array(UnsafeRawBufferPointer(start: bytes, count: Int(len))), multicast: record.multicast)
         else { return }
-        Unmanaged<MulticastName>.fromOpaque(ptr).takeUnretainedValue().value = name
+        record.value = name
       }, Unmanaged.passUnretained(box).toOpaque())
     guard rc == 0, let ref else { return "" }
     defer {

@@ -175,4 +175,124 @@ check(!ambiguous.isEmpty && ambiguous.allSatisfy { $0.names.isEmpty && $0.model.
   "ambiguous Bonjour metadata remains hidden after filtering")
 check(DeviceQuery("  ").matches(multi) && DeviceQuery("192.168 -printer").matches(multi),
   "empty and negative queries")
+let standardPTR = [3] + Array("nas".utf8) + [3] + Array("lan".utf8) + [0]
+check(MulticastName.decode(standardPTR, multicast: false) == "nas.lan"
+      && MulticastName.decode(standardPTR) == nil, "separate DNS and mDNS PTR")
+check(Device.cleanLabel("192.0.2.7").isEmpty && Device.cleanLabel("bad\nname").isEmpty,
+      "numeric address and multiline name rejected")
+let nb = SMBName("NetBIOS name: Office\nDomain: HOUSE\nServer error: failed")
+check(nb.name == "Office" && nb.group == "HOUSE", "NetBIOS and domain labels")
+let response = "HTTP/1.1 200 OK\r\nST: upnp:rootdevice\r\nLocation: http://192.0.2.1:8000/device.xml\r\n\r\n"
+check(SSDP.location(response, sender: "192.0.2.1")?.port == 8000, "SSDP sender verified")
+check(SSDP.location(response, sender: "192.0.2.2") == nil, "ignore cross-device URL")
+check(SSDP.location(response.replacingOccurrences(of: "//", with: "//test@"), sender: "192.0.2.1") == nil,
+      "ignore SSDP userinfo")
+let xml = "<root xmlns='urn:schemas-upnp-org:device-1-0'><device><friendlyName>Home &amp; Media</friendlyName><modelName>Player</modelName></device></root>"
+let label = SSDP.label(Data(xml.utf8))
+check(label?.name == "Home & Media" && label?.model == "Player", "root device label")
+check(SSDP.label(Data(("<!DOCTYPE root>" + xml).utf8)) == nil, "SSDP ignores DTD")
+let map = ["192.0.2.1": SSDP.Label(name: "Disk", model: "Box")]
+var single = Inventory.withBonjour([rows[0]], names: [:], descriptions: map)[0]
+single.alias = ""
+check(single.displayName == "Disk" && single.identification.origin == "SSDP", "SSDP source")
+check(Inventory.withBonjour([rows[0], duplicate], names: [:], descriptions: map)
+      .allSatisfy { $0.ssdp.isEmpty }, "never attribute ambiguous SSDP responses")
+let share = Inventory.withBonjour([rows[0]], names: [:], shares: ["192.0.2.1":"Library"])[0]
+check(share.smbService == "Library", "SMB service linked by address")
+let leaseRow = Device(network: "en0", mac: "02:11:AA:BB:CC:DD", vendor: "", addresses: ["192.168.4.9"])
+let leaseLine = "200 02:11:aa:bb:cc:dd 192.168.4.9 HomeKit *"
+let staticRow = """
+__STATIC__
+dhcp.@host[13]=host
+dhcp.@host[13].name='Door'
+dhcp.@host[13].mac='02:11:AA:BB:CC:DD'
+dhcp.@host[13].ip='192.168.4.9'
+__END__
+"""
+func mapped(_ text: String, _ row: Device = leaseRow) -> String? {
+  DHCPTable(text, network: lan, now: 100).match(row, now: 100)?.name
+}
+check(mapped(leaseLine) == "HomeKit", "DHCP active lease")
+check(mapped(leaseLine.replacingOccurrences(of: "200 ", with: "100 ")) == nil, "DHCP expired lease")
+check(mapped(leaseLine.replacingOccurrences(of: "HomeKit", with: "*")) == nil, "DHCP missing name")
+check(mapped(staticRow) == "Door", "DHCP static reservation")
+check(mapped(leaseLine + "\n" + staticRow) == "Door", "DHCP reservation priority")
+check(mapped(staticRow.replacingOccurrences(of: ".4.9", with: ".4.8")) == nil, "DHCP wrong IP")
+check(mapped(leaseLine.replacingOccurrences(of: "cc:dd", with: "cc:ee")) == nil, "DHCP wrong MAC")
+var otherNIC = leaseRow
+otherNIC.network = "en1"
+check(mapped(staticRow, otherNIC) == nil, "DHCP wrong interface")
+check(mapped(leaseLine + "\n" + leaseLine.replacingOccurrences(of: "HomeKit", with: "Old")) == nil, "DHCP conflict")
+var annotated = leaseRow
+annotated.dhcp = "Door"
+annotated.dhcpSource = "DHCP"
+annotated.alias = "Mine"
+check(annotated.displayName == "Mine", "DHCP preserves alias")
+let emptyLease = DHCPTable(leaseLine.replacingOccurrences(of: "HomeKit", with: "*"), network: lan, now: 100)
+check(emptyLease.status(for: leaseRow, now: 100) == "leasedWithoutName", "DHCP unnamed lease")
+check(emptyLease.status(for: leaseRow, now: 200) == "noMatch", "DHCP stale evidence")
+check(emptyLease.status(for: otherNIC, now: 100) == "unavailable", "DHCP excludes other interface")
+let oldRecord = ScanRecord(id: UUID(), date: Date(), scope: "test", seconds: 1,
+  entries: [.init(id: leaseRow.mac, name: "Old name", ip: "192.168.4.12", replied: true)])
+let indexed = IdentityHistory([oldRecord], scope: "test")
+let clues = indexed.fields(for: leaseRow, dhcp: nil)
+check(clues["macKind"] as? String == "local", "locally assigned MAC")
+check((clues["history"] as? [String: Any])?["previousName"] as? String == "Old name"
+  && leaseRow.displayName.isEmpty, "historical name stays a hint")
+check(IdentityHistory([oldRecord], scope: "other").fields(for: leaseRow, dhcp: nil)["history"] == nil,
+      "no cross-network history")
+var replacement = leaseRow
+replacement.mac = "00:11:22:33:44:55"
+check(indexed.fields(for: replacement, dhcp: nil)["history"] == nil, "no IP-only history")
+replacement.note = "do not expose"
+replacement.link = "https://private.invalid"
+let encodedClues = try JSONSerialization.data(withJSONObject: indexed.fields(for: replacement, dhcp: nil))
+check(!String(decoding: encodedClues, as: UTF8.self).contains("private.invalid")
+  && !String(decoding: encodedClues, as: UTF8.self).contains("do not expose"), "identity privacy")
+let homeData = Data(#"{"data":{"devices":[{"connections":[["mac","02:11:22:33:44:55"]],"name":"Device","name_by_user":"Кухня"},{"connections":[["zigbee","AA:11:22:33:44:55"]],"name":"Other"}]}}"#.utf8)
+let home = try HomeCatalog(data: homeData)
+check(home.entries == ["021122334455":"Кухня"], "home registry override and non MAC exclusion")
+let homeList = try HomeCatalog(data: Data(#"[{"mac":"02-11-22-33-44-55","name":"TV"},{"mac":"021122334455","name":"Other"},{"mac":"AA:00:00:00:00:01","name":"Light"}]"#.utf8))
+check(homeList.entries == ["aa0000000001":"Light"], "home conflicting names omitted")
+check(HomeCatalog.key("ff:ff:ff:ff:ff:ff") == nil && HomeCatalog.key("192.168.1.1") == nil, "home invalid keys")
+var appliance = Device(network: "en0", mac: "02:11:22:33:44:55", vendor: "Hikvision")
+check(appliance.homeHint.isEmpty, "home no guess by vendor")
+appliance.model = "Yandex.Station-123"
+appliance.homeName = "Кухня"
+check(appliance.homeHint.contains("Станция") && appliance.displayName.isEmpty, "home hint separate from name")
+check(DeviceQuery("Кухня").matches(appliance), "home search")
+let smart = indexed.fields(for: appliance, dhcp: nil)["smartHome"] as? [String:String]
+check(smart?["catalogName"] == "Кухня", "home MCP")
+let testVendors = ["000102": "Large", "000102A": "Medium", "000102ABC": "Small", "020102": "Wrong"]
+check(Inventory.manufacturer("00:01:02:ab:cd:00", vendors: testVendors) == "Small", "registry 36 bits")
+check(Inventory.manufacturer("00:01:02:ac:cd:00", vendors: testVendors) == "Medium", "registry 28 bits")
+check(Inventory.manufacturer("00:01:02:bb:cd:00", vendors: testVendors) == "Large", "registry 24 bits")
+check(Inventory.manufacturer("02:01:02:ab:cd:00", vendors: testVendors).isEmpty, "registry private MAC")
+let header065 = "Registry,Assignment,Organization Name,Organization Address\r\n"
+let csv065 = Data((header065 + "MA-M,000102A,\"A, B\",Somewhere\r\n").utf8)
+let parsed065 = try VendorRegistry.medium.parse(csv065)
+check(parsed065["000102A"] == "A, B", "registry CSV quotes and leading zero")
+check((try? VendorRegistry.large.parse(csv065)) == nil, "registry wrong source")
+check((try? VendorRegistry.large.parse(Data("<html>".utf8))) == nil, "registry HTML rejection")
+let folder065 = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+defer { try? FileManager.default.removeItem(at: folder065) }
+let fixture065 = header065 + (0..<3100).map { String(format: "MA-M,%07X,Brand,Location\r\n", $0) }.joined()
+let snapshot065 = try VendorRegistry.medium.install(Data(fixture065.utf8), in: folder065, previousCount: 0)
+check(VendorRegistry.medium.load(in: folder065)?.entries == snapshot065.entries, "registry persisted")
+check((try? VendorRegistry.medium.install(csv065, in: folder065, previousCount: 3100)) == nil
+  && VendorRegistry.medium.load(in: folder065)?.entries.count == 3100, "registry failed update preserves cache")
+let part = VendorRegistry.Chunk(range: 10..<20, total: 30, tag: "rev1")
+func reply066(_ tag: String, _ status: Int, _ content: String = "bytes 10-19/30") -> HTTPURLResponse {
+  HTTPURLResponse(url: VendorRegistry.large.url, statusCode: status, httpVersion: nil,
+    headerFields: ["ETag":tag, "Content-Range":content])!
+}
+check(part.accepts(reply066("rev1",206), size:10), "registry verified range")
+check(!part.accepts(reply066("rev2",206), size:10), "registry stale revision")
+check(!part.accepts(reply066("rev1",200), size:10), "registry unexpected full response")
+check(!part.accepts(reply066("rev1",206), size:9), "registry truncated range")
+check(!part.accepts(reply066("rev1",206,"bytes 20-29/30"), size:10), "registry wrong range")
+let deadline066 = PingDeadline()
+check(deadline066.received(exit: true, status: 0) && !deadline066.received(exit: false, status: 0), "only normal ping exit")
+deadline066.expire()
+check(!deadline066.received(exit: true, status: 0), "forced ping exit never counted")
 print(count, "passed")

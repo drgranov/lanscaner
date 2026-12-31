@@ -13,9 +13,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.4.2</string>
+	<string>0.6.7</string>
 	<key>CFBundleVersion</key>
-	<string>6</string>
+	<string>19</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>26.0</string>
 	<key>NSBonjourServices</key>
@@ -31,6 +31,13 @@
 		<string>_companion-link._tcp</string>
 		<string>_http._tcp</string>
 		<string>_device-info._tcp</string>
+		<string>_printer._tcp</string>
+		<string>_scanner._tcp</string>
+		<string>_uscan._tcp</string>
+		<string>_homekit._tcp</string>
+		<string>_spotify-connect._tcp</string>
+		<string>_afpovertcp._tcp</string>
+		<string>_https._tcp</string>
 	</array>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Обнаружение устройств в вашей локальной сети через Bonjour и проверку доступности.</string>

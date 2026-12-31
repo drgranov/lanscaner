@@ -46,11 +46,11 @@ struct WakePanel: View {
           }
         }.fixedSize()
       }
-      if !valid && !mac.isEmpty { Text("Проверьте MAC-адрес устройства.").foregroundStyle(.orange) }
+      if !valid && !mac.isEmpty { Text("Проверьте MAC-адрес устройства.").foregroundStyle(Theme.warning) }
       Text(
         "На устройство с этим MAC будет отправлен один пакет пробуждения через UDP 9 в локальной сети. На принимающем устройстве должна быть включена поддержка Wake-on-LAN."
       ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      if !message.isEmpty { Text(message).foregroundStyle(success ? Color.green : Color.orange) }
+      if !message.isEmpty { Text(message).foregroundStyle(success ? Theme.success : Theme.warning) }
       HStack {
         Button("Закрыть") { dismiss() }.keyboardShortcut(.cancelAction)
         Spacer()
@@ -65,7 +65,7 @@ struct WakePanel: View {
           }
         }.buttonStyle(.borderedProminent).disabled(!valid || success)
       }
-    }.padding(24).frame(width: 490)
+    }.padding(24).frame(width: 490).background(Theme.panel)
   }
 }
 
@@ -138,7 +138,7 @@ struct PortsPanel: View {
               Text(String(service.rawValue)).monospacedDigit().frame(width: 44, alignment: .leading)
               Text(service.name)
               Spacer()
-              Text("Доступен").foregroundStyle(.green)
+              Text("Доступен").foregroundStyle(Theme.success)
               Label("Открыть в Finder", systemImage: "folder").foregroundStyle(Color.accentColor)
             }.frame(height: 26).contentShape(Rectangle())
           }.buttonStyle(.plain).accessibilityLabel("Открыть общие папки SMB в Finder")
@@ -151,7 +151,7 @@ struct PortsPanel: View {
             if service == current {
               ProgressView().controlSize(.small)
             } else if let state = results[service] {
-              Text(state.rawValue).foregroundStyle(state == .open ? Color.green : Color.secondary)
+              Text(state.rawValue).foregroundStyle(state == .open ? Theme.success : Color.secondary)
             } else {
               Text("—").foregroundStyle(.secondary)
             }
@@ -165,7 +165,7 @@ struct PortsPanel: View {
       Text(
         "Проверяется только TCP-соединение с выбранным устройством. Отсутствие ответа за секунду не означает, что порт закрыт."
       ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      if !error.isEmpty { Text(error).foregroundStyle(.orange) }
+      if !error.isEmpty { Text(error).foregroundStyle(Theme.warning) }
       HStack {
         Button("Закрыть") { dismiss() }.keyboardShortcut(.cancelAction)
         Spacer()
@@ -176,6 +176,6 @@ struct PortsPanel: View {
             .borderedProminent)
         }
       }
-    }.padding(24).frame(width: 490).onDisappear { task?.cancel() }
+    }.padding(24).frame(width: 490).background(Theme.panel).onDisappear { task?.cancel() }
   }
 }

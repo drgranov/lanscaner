@@ -4,12 +4,16 @@ final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, Ob
   @Published var names = [String: Set<String>]()
   @Published var ports = [String: Set<Int>]()
   @Published var models = [String: String]()
+  @Published var hosts = [String: String]()
+  @Published var shares = [String: String]()
   @Published var failed = false
   private var browsers = [NetServiceBrowser]()
   private var services = [NetService]()
   func reset() {
     stop()
     names = [:]
+    hosts = [:]
+    shares = [:]
     models = [:]
     ports = [:]
     failed = false
@@ -19,7 +23,8 @@ final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, Ob
     for kind in [
       "_smb._tcp.", "_ipp._tcp.", "_airplay._tcp.", "_workstation._tcp.", "_googlecast._tcp.",
       "_raop._tcp.", "_ipps._tcp.", "_hap._tcp.", "_companion-link._tcp.", "_http._tcp.",
-      "_device-info._tcp.",
+      "_device-info._tcp.", "_printer._tcp.", "_scanner._tcp.", "_uscan._tcp.",
+      "_homekit._tcp.", "_spotify-connect._tcp.", "_afpovertcp._tcp.", "_https._tcp.",
     ] {
       let browser = NetServiceBrowser()
       browsers.append(browser)
@@ -74,10 +79,15 @@ final class Bonjour: NSObject, NetServiceBrowserDelegate, NetServiceDelegate, Ob
             }
           }
         }
-        names[ip, default: []].insert(sender.name)
-        if let hostname = sender.hostName {
-          names[ip, default: []].insert(
-            hostname.trimmingCharacters(in: CharacterSet(charactersIn: ".")))
+        let service = Device.cleanLabel(sender.name)
+        if !service.isEmpty {
+          names[ip, default: []].insert(service)
+          if sender.type.lowercased().hasPrefix("_smb._tcp") { shares[ip] = service }
+        }
+        let hostname = Device.cleanLabel(sender.hostName ?? "")
+        if !hostname.isEmpty {
+          names[ip, default: []].insert(hostname)
+          if hostname.lowercased().hasSuffix(".local") { hosts[ip] = hostname }
         }
       }
     }

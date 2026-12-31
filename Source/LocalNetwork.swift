@@ -1,4 +1,13 @@
 import Foundation
+import Synchronization
+
+final class PingDeadline: Sendable {
+  private let expired = Mutex(false)
+  func expire() { expired.withLock { $0 = true } }
+  func received(exit: Bool, status: Int32) -> Bool {
+    exit && status == 0 && expired.withLock { !$0 }
+  }
+}
 import IOKit
 import Network
 
@@ -62,7 +71,7 @@ struct LocalNetwork: Equatable, Sendable, Identifiable {
     return row.v4.isEmpty ? nil : row
   }
   // One echo per address on the directly connected home link. No routed targets.
-  func check(range: LocalSpan?, limit: Int, progress: @escaping @Sendable (Int, Int) async -> Void)
+  func check(range: LocalSpan?, limit: Int, fast: Bool, progress: @escaping @MainActor @Sendable (Int, Int, Set<String>) async -> Void)
     async throws
     -> Set<String>
   {
@@ -88,11 +97,20 @@ struct LocalNetwork: Equatable, Sendable, Identifiable {
           ]
           p.standardOutput = FileHandle.nullDevice
           p.standardError = FileHandle.nullDevice
+          let deadline = PingDeadline()
           return try await withCheckedThrowingContinuation { continuation in
             p.terminationHandler = { process in
-              continuation.resume(returning: process.terminationStatus == 0 ? ip : nil)
+              continuation.resume(returning: deadline.received(exit: process.terminationReason == .exit, status: process.terminationStatus) ? ip : nil)
             }
-            do { try p.run() } catch { continuation.resume(throwing: error) }
+            do {
+              try p.run()
+              // Allow the 350 ms response window plus process startup and scheduling.
+              if fast {
+                DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + .milliseconds(650)) {
+                  if p.isRunning { deadline.expire(); p.terminate() }
+                }
+              }
+            } catch { continuation.resume(throwing: error) }
           }
         }
 
@@ -106,7 +124,7 @@ struct LocalNetwork: Equatable, Sendable, Identifiable {
         if let ip = response { replies.insert(ip) }
         if let n = remaining.next() { schedule(n) }
         done += 1
-        if done % 6 == 0 || done == total { await progress(done, total) }
+        if done % 6 == 0 || done == total { await progress(done, total, replies) }
       }
       return replies
     }

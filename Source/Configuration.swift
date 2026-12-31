@@ -29,6 +29,7 @@ struct NetworkDetails {
 }
 
 struct RangePanel: View {
+  @AppStorage("quickPing") private var quickPing = true
   @AppStorage("parallelism") private var parallelism = 16
   @Environment(\.dismiss) var dismiss
   let options: [LocalNetwork]
@@ -147,10 +148,12 @@ struct RangePanel: View {
                 ? "Для этого интерфейса доступен только просмотр."
                 : message.isEmpty ? "Адресов в диапазоне: " + String(span?.count ?? 0) : message
           )
-          .foregroundStyle(span == nil ? Color.orange : Color.secondary).font(.callout)
+          .foregroundStyle(span == nil ? Theme.warning : Color.secondary).font(.callout)
         }.frame(width: 315)
       }.frame(height: 200)
         .padding(26)
+      Toggle("Быстрая проверка · до 650 мс на адрес", isOn: $quickPing)
+        .help("Отключите для устройств с медленным ответом. Стандартный предел — 1 секунда.")
       Picker("Одновременно проверять адресов", selection: $parallelism) {
         ForEach([4, 8, 12, 16], id: \.self) { n in Text(String(n)).tag(n) }
       }.pickerStyle(.segmented).frame(width: 440).padding(.bottom, 18)
@@ -160,7 +163,7 @@ struct RangePanel: View {
         Button("Сканировать") { commit(true) }.disabled(span == nil || !lan.eligible)
           .keyboardShortcut(.defaultAction)
       }.padding(.bottom, 22)
-    }
+    }.background(Theme.panel)
   }
 }
 

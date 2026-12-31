@@ -7,13 +7,24 @@ struct Device: Identifiable {
   var vendor: String
   var addresses = [String]()
   var names = [String]()
+  var pastName = ""
+  var pastModel = ""
+  var nameForTable: String { displayName.isEmpty && !pastName.isEmpty ? "◷ " + pastName : displayName }
+  var homeName = ""
   var alias = ""
   var note = ""
+  var dhcp = ""
+  var dhcpSource = ""
   var dns = ""
   var mdns = ""
   var smb = SMBName("")
+  var smbService = ""
+  var ssdp = ""
+  var bonjourHost = ""
+  var netbios = ""
   var source = ""
   var model = ""
+  var modelSource = ""
   var ports = ""
   var link = ""
   var seenLabel: String { confirmed?.formatted(date: .omitted, time: .standard) ?? "" }
@@ -27,9 +38,28 @@ struct Device: Identifiable {
   var confirmed: Date?
   var isThisMac = false
   var localMAC: Bool { (UInt8(mac.prefix(2), radix: 16) ?? 0) & 2 != 0 }
-  var displayName: String {
-    [alias, mdns, dns, smb.name, names.first ?? ""].first(where: { !$0.isEmpty }) ?? ""
+  static func cleanLabel(_ value: String) -> String {
+    let name = value.trimmingCharacters(in: .whitespacesAndNewlines)
+      .trimmingCharacters(in: CharacterSet(charactersIn: "."))
+    guard !name.isEmpty, name.utf8.count <= 255,
+      name.rangeOfCharacter(from: .controlCharacters) == nil,
+      !["unknown", "localhost", "(null)", "none", "localhost.local"].contains(name.lowercased()),
+      IPv4Address(name) == nil, IPv6Address(name) == nil else { return "" }
+    return name
   }
+  var identification: (value: String, origin: String) {
+    if !alias.isEmpty { return (alias, "Вручную") }
+    if !mdns.isEmpty { return (mdns, isThisMac ? "Этот Mac" : "mDNS") }
+    if !dns.isEmpty { return (dns, "DNS") }
+    if !netbios.isEmpty { return (netbios, "NetBIOS") }
+    if !smbService.isEmpty { return (smbService, "SMB · Bonjour") }
+    if !ssdp.isEmpty { return (ssdp, "SSDP") }
+    if let name = names.first { return (name, "Bonjour") }
+    if !dhcp.isEmpty { return (dhcp, dhcpSource) }
+    if !smb.name.isEmpty { return (smb.name, source.contains("SMB") ? "Справочник LanScan" : "SMB") }
+    return ("", "")
+  }
+  var displayName: String { identification.value }
   var id: String { network + "/" + (mac.isEmpty ? addresses.joined(separator: ",") : mac) }
   var title: String { displayName.isEmpty ? (vendor.isEmpty ? mac : vendor) : displayName }
   var v4: String { addresses.first { $0.contains(".") && !$0.contains(":") } ?? "" }
@@ -38,7 +68,7 @@ struct Device: Identifiable {
     [
       network, mac, vendor, alias, note, addresses.joined(separator: " "),
       names.joined(separator: " "), dns, localMAC ? "Локальный MAC" : "",
-      confirmed?.ISO8601Format() ?? "", mdns, smb.name, smb.group, model, ports, link, source,
+      confirmed?.ISO8601Format() ?? "", mdns, smb.name, smb.group, model, ports, link, source, ssdp, netbios, smbService, identification.origin, dhcp, dhcpSource,
     ]
   }
   func matches(_ query: String) -> Bool {
@@ -72,7 +102,7 @@ struct DeviceQuery {
   }
   func matches(_ device: Device) -> Bool {
     guard !terms.isEmpty else { return true }
-    let fields = device.fields
+    let fields = device.fields + [device.homeName, device.homeHint, device.pastName, device.pastModel]
     return terms.allSatisfy { term in
       fields.contains { $0.localizedCaseInsensitiveContains(term.text) } != term.excluded
     }
@@ -82,7 +112,8 @@ struct DeviceQuery {
 enum Inventory {
   static func withBonjour(
     _ devices: [Device], names: [String: Set<String>], models: [String: String] = [:],
-    ports: [String: Set<Int>] = [:], scope: (Device) -> Device? = { $0 }
+    ports: [String: Set<Int>] = [:], hosts: [String: String] = [:],
+    shares: [String: String] = [:], descriptions: [String: SSDP.Label] = [:], scope: (Device) -> Device? = { $0 }
   ) -> [Device] {
     // Count before filtering so a hidden interface cannot make an ambiguous IP appear unique.
     var counts = [String: Int]()
@@ -96,8 +127,15 @@ enum Inventory {
     return candidates.compactMap { item in
       guard var row = scope(item) else { return nil }
       let unique = row.addresses.filter { counts[$0, default: 0] <= 1 }
+      row.bonjourHost = unique.compactMap { hosts[$0] }.first ?? ""
+      row.smbService = unique.compactMap { shares[$0] }.first ?? ""
+      if let info = unique.compactMap({ descriptions[$0] }).first {
+        row.ssdp = info.name
+        row.model = info.model
+        if !info.model.isEmpty { row.modelSource = "SSDP" }
+      }
       row.names = Set(unique.flatMap { names[$0] ?? [] }).sorted()
-      row.model = unique.compactMap { models[$0] }.first ?? ""
+      if let model = unique.compactMap({ models[$0] }).first { row.model = model; row.modelSource = "Bonjour" }
       row.ports = Set(unique.flatMap { ports[$0] ?? [] }).sorted().map(String.init)
         .joined(separator: ", ")
       return row
@@ -111,6 +149,15 @@ enum Inventory {
     else { return [:] }
     return map
   }()
+  static func manufacturer(_ mac: String, vendors: [String: String]) -> String {
+    let key = mac.replacingOccurrences(of: ":", with: "").uppercased()
+    guard key.count == 12, let first = UInt8(key.prefix(2), radix: 16), first & 3 == 0 else { return "" }
+    for length in [9, 7, 6] {
+      if let name = vendors[String(key.prefix(length))] { return name }
+    }
+    return ""
+  }
+
   static func parse(_ input: String, vendors: [String: String]) -> [Device] {
     var rows = [String: Device]()
     for line in input.split(whereSeparator: { $0.isNewline }) {
@@ -134,8 +181,7 @@ enum Inventory {
       }
       let parts = bytes.map { String(format: "%02X", $0) }
       let mac = parts.joined(separator: ":")
-      let vendor =
-        bytes[0] & 2 != 0 ? "" : vendors[parts.prefix(3).joined()] ?? ""
+      let vendor = manufacturer(mac, vendors: vendors)
       var row = Device(network: network, mac: mac, vendor: vendor)
       row = rows[row.id] ?? row
       if !row.addresses.contains(ip) { row.addresses.append(ip) }
@@ -166,7 +212,25 @@ enum Inventory {
       return "\"" + (danger ? "'" : "") + value.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
     return
-      "\u{feff}Interface,MAC,Vendor,Alias,Note,Addresses,Bonjour,DNS,MACType,LastConfirmed,mDNS,SMB,Workgroup,Model,AdvertisedTCP,URL,Reference\r\n"
+      "\u{feff}Interface,MAC,Vendor,Alias,Note,Addresses,Bonjour,DNS,MACType,LastConfirmed,mDNS,SMB,Workgroup,Model,AdvertisedTCP,URL,Reference,SSDP,NetBIOS,SMBService,NameSource,DHCP,DHCPSource\r\n"
       + rows.map { $0.fields.map(quote).joined(separator: ",") }.joined(separator: "\r\n")
+  }
+}
+
+extension Device {
+  var homeHint: String {
+    guard !isThisMac else { return "" }
+    for (source, value) in [("Модель", model), ("SSDP", ssdp), ("DNS", dns),
+                             ("mDNS", mdns), ("DHCP", dhcp)] + names.map({ ("Bonjour", $0) }) {
+      let label = value.lowercased().replacingOccurrences(of: "_", with: "-")
+      for (prefix, kind) in [("dreame-vacuum", "Робот-пылесос Dreame"),
+        ("roborock-vacuum", "Робот-пылесос Roborock"), ("yandex.station", "Яндекс Станция"),
+        ("yandex-station", "Яндекс Станция"), ("smart tv", "Телевизор"),
+        ("domofon", "Домофон"), ("shelly", "Shelly"), ("yeelink.light", "Освещение Yeelight"),
+        ("philips hue", "Philips Hue"), ("homeassistant", "Home Assistant")] {
+        if label.hasPrefix(prefix) { return kind + " · " + source }
+      }
+    }
+    return ""
   }
 }
