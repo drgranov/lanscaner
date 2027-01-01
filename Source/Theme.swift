@@ -18,3 +18,31 @@ enum Theme {
     })
   }
 }
+
+// Give the native glass a little colour to refract without tinting table rows.
+struct ToolbarSurface: View {
+  @Environment(\.accessibilityReduceTransparency) private var opaque
+  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.colorScheme) private var scheme
+  var body: some View {
+    ZStack {
+      Theme.chrome
+      if !opaque && contrast != .increased {
+        LinearGradient(colors: [.teal.opacity(0.12), .clear, .blue.opacity(0.08), .teal.opacity(0.16)],
+                       startPoint: .leading, endPoint: .trailing)
+        RadialGradient(colors: [.cyan.opacity(scheme == .dark ? 0.16 : 0.13), .clear],
+                       center: UnitPoint(x: 0.83, y: 0), startRadius: 0, endRadius: 190)
+      }
+    }.allowsHitTesting(false)
+  }
+}
+
+extension View {
+  func glassControls() -> some View {
+    buttonStyle(.glass).buttonBorderShape(.capsule)
+  }
+  func glassAction() -> some View {
+    buttonStyle(.glassProminent).buttonBorderShape(.capsule)
+      .tint(Color(red: 0.0, green: 0.44, blue: 0.49))
+  }
+}

@@ -18,6 +18,8 @@ jobs:
   test:
     name: Swift 6 tests and app build
     runs-on: macos-26
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     timeout-minutes: 15
     env:
       MACOSX_DEPLOYMENT_TARGET: "26.0"
@@ -31,12 +33,24 @@ jobs:
           xcrun --show-sdk-version
           swiftc --version
       - name: Run offline tests, build and verify local signature
-        run: bash build.sh
+        run: |
+          if [ -f lanscaner.zip ]; then mv lanscaner.zip "$RUNNER_TEMP/checkout.zip"; fi
+          bash build.sh
       - name: Verify packaged macOS app
+        id: package
         run: |
           ditto -xk lanscaner.zip "$RUNNER_TEMP/mac"
           codesign --verify --strict --deep "$RUNNER_TEMP/mac/lanscaner.app"
-          test "$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/mac/lanscaner.app/Contents/Info.plist")" = "$(plutil -extract CFBundleShortVersionString raw Source/Info.plist)"
+          diff -qr lanscaner.app "$RUNNER_TEMP/mac/lanscaner.app"
+          version=$(plutil -extract CFBundleShortVersionString raw Source/Info.plist)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          test "$(plutil -extract CFBundleShortVersionString raw "$RUNNER_TEMP/mac/lanscaner.app/Contents/Info.plist")" = "$version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-arm64
+          path: lanscaner.zip
+          if-no-files-found: error
 
   windows:
     name: Windows x64 build and offline tests
@@ -58,21 +72,26 @@ jobs:
   publish:
     name: Publish tested macOS and Windows archives
     needs: [test, windows]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish 0.6.8]')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, format('[publish {0}]', needs.test.outputs.version))
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+      - uses: actions/download-artifact@v4
         with:
-          persist-credentials: false
+          name: macos-arm64
+          path: release
       - uses: actions/download-artifact@v4
         with:
           name: windows-x64
-      - name: Publish 0.6.8
+          path: release
+      - name: Publish verified artifacts
+        working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.test.outputs.version }}
         run: |
-          cp lanscaner.zip lanscaner-macOS-arm64.zip
+          mv lanscaner.zip lanscaner-macOS-arm64.zip
           sha256sum lanscaner-macOS-arm64.zip lanscaner-Windows-x64.zip > SHA256SUMS.txt
-          gh release create v0.6.8 --target "$GITHUB_SHA" --title 'lanscaner 0.6.8 · macOS и Windows' --notes-file docs/release-0.6.8.md lanscaner-macOS-arm64.zip lanscaner-Windows-x64.zip SHA256SUMS.txt
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "lanscaner $VERSION · macOS и Windows" --generate-notes lanscaner-macOS-arm64.zip lanscaner-Windows-x64.zip SHA256SUMS.txt

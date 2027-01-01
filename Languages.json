@@ -1,0 +1,1937 @@
+{
+  "Локальный доступ для Codex": {
+    "en": "Local access for Codex",
+    "de": "Lokaler Zugriff für Codex",
+    "fr": "Accès local pour Codex"
+  },
+  "Нет данных": {
+    "en": "No data",
+    "de": "Keine Daten",
+    "fr": "Aucune donnée"
+  },
+  "Просмотр кэша и Bonjour": {
+    "en": "Cache and Bonjour",
+    "de": "Cache und Bonjour",
+    "fr": "Cache et Bonjour"
+  },
+  "Устройства сети": {
+    "en": "Network devices",
+    "de": "Netzwerkgeräte",
+    "fr": "Appareils du réseau"
+  },
+  "Все устройства": {
+    "en": "All devices",
+    "de": "Alle Geräte",
+    "fr": "Tous les appareils"
+  },
+  "Приватные MAC · ": {
+    "en": "Private MACs · ",
+    "de": "Private MACs · ",
+    "fr": "MAC privées · "
+  },
+  "В списке ": {
+    "en": "Showing ",
+    "de": "Angezeigt ",
+    "fr": "Affichés "
+  },
+  " из ": {
+    "en": " of ",
+    "de": " von ",
+    "fr": " sur "
+  },
+  "Фильтр по локально назначенному MAC": {
+    "en": "Filter by locally administered MAC",
+    "de": "Nach lokal verwalteter MAC filtern",
+    "fr": "Filtrer par MAC administrée localement"
+  },
+  "Интерфейс": {
+    "en": "Interface",
+    "de": "Schnittstelle",
+    "fr": "Interface"
+  },
+  "Обновите список": {
+    "en": "Refresh the list",
+    "de": "Liste aktualisieren",
+    "fr": "Actualiser la liste"
+  },
+  "Локальная сеть": {
+    "en": "Local network",
+    "de": "Lokales Netzwerk",
+    "fr": "Réseau local"
+  },
+  "Все интерфейсы": {
+    "en": "All interfaces",
+    "de": "Alle Schnittstellen",
+    "fr": "Toutes les interfaces"
+  },
+  "Поиск по всем полям": {
+    "en": "Search all fields",
+    "de": "Alle Felder durchsuchen",
+    "fr": "Rechercher partout"
+  },
+  "Проверить ключ или отправить сводку в OpenAI": {
+    "en": "Check key or send summary to OpenAI",
+    "de": "Schlüssel prüfen oder Übersicht an OpenAI senden",
+    "fr": "Vérifier la clé ou envoyer le résumé à OpenAI"
+  },
+  "Остановить": {
+    "en": "Stop",
+    "de": "Stoppen",
+    "fr": "Arrêter"
+  },
+  "Обновить": {
+    "en": "Refresh",
+    "de": "Aktualisieren",
+    "fr": "Actualiser"
+  },
+  "Сканировать": {
+    "en": "Scan",
+    "de": "Scannen",
+    "fr": "Analyser"
+  },
+  "Разовая проверка текущей частной сети до 254 адресов": {
+    "en": "Check the current private network once, up to 254 addresses",
+    "de": "Aktuelles privates Netzwerk einmal prüfen, bis zu 254 Adressen",
+    "fr": "Analyser une fois le réseau privé actuel, jusqu’à 254 adresses"
+  },
+  "Вид сети": {
+    "en": "Network view",
+    "de": "Netzwerkansicht",
+    "fr": "Vue réseau"
+  },
+  "Таблица": {
+    "en": "Table",
+    "de": "Tabelle",
+    "fr": "Tableau"
+  },
+  "Карта": {
+    "en": "Map",
+    "de": "Karte",
+    "fr": "Carte"
+  },
+  "Таблица или карта · ⌘2": {
+    "en": "Table or map · ⌘2",
+    "de": "Tabelle oder Karte · ⌘2",
+    "fr": "Tableau ou carte · ⌘2"
+  },
+  "Переключить вид": {
+    "en": "Switch view",
+    "de": "Ansicht wechseln",
+    "fr": "Changer de vue"
+  },
+  "Диапазон": {
+    "en": "Range",
+    "de": "Bereich",
+    "fr": "Plage"
+  },
+  "Имя": {
+    "en": "Name",
+    "de": "Name",
+    "fr": "Nom"
+  },
+  "Очистить": {
+    "en": "Clear",
+    "de": "Leeren",
+    "fr": "Effacer"
+  },
+  "Результаты очищены": {
+    "en": "Results cleared",
+    "de": "Ergebnisse gelöscht",
+    "fr": "Résultats effacés"
+  },
+  "Аренд · {0}    Привязок · {1}": {
+    "en": "Leases · {0}    Reservations · {1}",
+    "de": "Leases · {0}    Reservierungen · {1}",
+    "fr": "Baux · {0}    Réservations · {1}"
+  },
+  "Имена в текущем списке · {0}": {
+    "en": "Names in current list · {0}",
+    "de": "Namen in aktueller Liste · {0}",
+    "fr": "Noms dans la liste · {0}"
+  },
+  "Обновить список и DHCP": {
+    "en": "Refresh list and DHCP",
+    "de": "Liste und DHCP aktualisieren",
+    "fr": "Actualiser la liste et le DHCP"
+  },
+  "Отключить OpenWrt": {
+    "en": "Disconnect OpenWrt",
+    "de": "OpenWrt trennen",
+    "fr": "Déconnecter OpenWrt"
+  },
+  "Подключить текущий шлюз по SSH": {
+    "en": "Connect current gateway via SSH",
+    "de": "Aktuelles Gateway per SSH verbinden",
+    "fr": "Connecter la passerelle actuelle via SSH"
+  },
+  "Нет локального шлюза": {
+    "en": "No local gateway",
+    "de": "Kein lokales Gateway",
+    "fr": "Aucune passerelle locale"
+  },
+  "Подключить OpenWrt": {
+    "en": "Connect OpenWrt",
+    "de": "OpenWrt verbinden",
+    "fr": "Connecter OpenWrt"
+  },
+  "Обновить базу устройств": {
+    "en": "Update device database",
+    "de": "Gerätedatenbank aktualisieren",
+    "fr": "Mettre à jour la base des appareils"
+  },
+  "Базы": {
+    "en": "Databases",
+    "de": "Datenbanken",
+    "fr": "Bases"
+  },
+  "Умный дом": {
+    "en": "Smart home",
+    "de": "Smart Home",
+    "fr": "Maison connectée"
+  },
+  "Только основные": {
+    "en": "Basic columns only",
+    "de": "Nur Hauptspalten",
+    "fr": "Colonnes principales"
+  },
+  "Все столбцы": {
+    "en": "All columns",
+    "de": "Alle Spalten",
+    "fr": "Toutes les colonnes"
+  },
+  "Восстановить столбцы": {
+    "en": "Reset columns",
+    "de": "Spalten zurücksetzen",
+    "fr": "Réinitialiser les colonnes"
+  },
+  "Щелчок — сортировка": {
+    "en": "Click to sort",
+    "de": "Klicken zum Sortieren",
+    "fr": "Cliquer pour trier"
+  },
+  "Перетаскивание — порядок": {
+    "en": "Drag to reorder",
+    "de": "Zum Anordnen ziehen",
+    "fr": "Glisser pour réorganiser"
+  },
+  "Столбцы": {
+    "en": "Columns",
+    "de": "Spalten",
+    "fr": "Colonnes"
+  },
+  "История": {
+    "en": "History",
+    "de": "Verlauf",
+    "fr": "Historique"
+  },
+  "История · {0} мин": {
+    "en": "History · {0} min",
+    "de": "Verlauf · {0} Min.",
+    "fr": "Historique · {0} min"
+  },
+  "История, сравнение и мониторинг доступности": {
+    "en": "History, comparison and availability monitoring",
+    "de": "Verlauf, Vergleich und Verfügbarkeit",
+    "fr": "Historique, comparaison et suivi de disponibilité"
+  },
+  "Авто · 30 с": {
+    "en": "Auto · 30 s",
+    "de": "Auto · 30 s",
+    "fr": "Auto · 30 s"
+  },
+  "Обновлять кэш и Bonjour без повторной проверки ping": {
+    "en": "Refresh cache and Bonjour without pinging again",
+    "de": "Cache und Bonjour ohne erneuten Ping aktualisieren",
+    "fr": "Actualiser le cache et Bonjour sans nouveau ping"
+  },
+  "Карточка устройства": {
+    "en": "Device details",
+    "de": "Gerätedetails",
+    "fr": "Détails de l’appareil"
+  },
+  "Поиск": {
+    "en": "Search",
+    "de": "Suche",
+    "fr": "Recherche"
+  },
+  "История сети": {
+    "en": "Network history",
+    "de": "Netzwerkverlauf",
+    "fr": "Historique du réseau"
+  },
+  "Имя не определено": {
+    "en": "Unknown name",
+    "de": "Name unbekannt",
+    "fr": "Nom inconnu"
+  },
+  "Из истории · ": {
+    "en": "From history · ",
+    "de": "Aus dem Verlauf · ",
+    "fr": "Historique · "
+  },
+  "Локально назначенный MAC. Возможен частный адрес Wi-Fi.": {
+    "en": "Locally administered MAC. May be a private Wi-Fi address.",
+    "de": "Lokal verwaltete MAC. Eventuell eine private WLAN-Adresse.",
+    "fr": "MAC administrée localement. Peut être une adresse Wi-Fi privée."
+  },
+  "Локальный MAC": {
+    "en": "Local MAC",
+    "de": "Lokale MAC",
+    "fr": "MAC locale"
+  },
+  "Производитель": {
+    "en": "Vendor",
+    "de": "Hersteller",
+    "fr": "Fabricant"
+  },
+  "Этот Mac": {
+    "en": "This Mac",
+    "de": "Dieser Mac",
+    "fr": "Ce Mac"
+  },
+  "Ответил": {
+    "en": "Replied",
+    "de": "Antwort erhalten",
+    "fr": "Réponse reçue"
+  },
+  "Нет ответа": {
+    "en": "No reply",
+    "de": "Keine Antwort",
+    "fr": "Sans réponse"
+  },
+  "Не проверялся": {
+    "en": "Untested",
+    "de": "Ungeprüft",
+    "fr": "Non testé"
+  },
+  "TCP-порты": {
+    "en": "TCP ports",
+    "de": "TCP-Ports",
+    "fr": "Ports TCP"
+  },
+  "Объявлены через Bonjour": {
+    "en": "Advertised via Bonjour",
+    "de": "Über Bonjour gemeldet",
+    "fr": "Annoncés via Bonjour"
+  },
+  "Привязка и история MAC…": {
+    "en": "MAC linking and history…",
+    "de": "MAC-Zuordnung und Verlauf…",
+    "fr": "Association et historique MAC…"
+  },
+  "Проверить TCP-порты": {
+    "en": "Check TCP ports",
+    "de": "TCP-Ports prüfen",
+    "fr": "Vérifier les ports TCP"
+  },
+  "Изменить имя": {
+    "en": "Edit name",
+    "de": "Name bearbeiten",
+    "fr": "Modifier le nom"
+  },
+  "Скопировать адрес": {
+    "en": "Copy address",
+    "de": "Adresse kopieren",
+    "fr": "Copier l’adresse"
+  },
+  "Обновление…": {
+    "en": "Refreshing…",
+    "de": "Aktualisierung…",
+    "fr": "Actualisation…"
+  },
+  "Нет записей": {
+    "en": "No records",
+    "de": "Keine Einträge",
+    "fr": "Aucune entrée"
+  },
+  "Таблицы соседей пусты или недоступны.": {
+    "en": "Neighbor tables are empty or unavailable.",
+    "de": "Nachbartabellen sind leer oder nicht verfügbar.",
+    "fr": "Les tables de voisinage sont vides ou indisponibles."
+  },
+  "Измените фильтр поиска.": {
+    "en": "Change the search filter.",
+    "de": "Suchfilter ändern.",
+    "fr": "Modifiez le filtre de recherche."
+  },
+  "Выберите устройство": {
+    "en": "Select a device",
+    "de": "Gerät auswählen",
+    "fr": "Sélectionner un appareil"
+  },
+  "Адреса, имена Bonjour и заметки": {
+    "en": "Addresses, Bonjour names and notes",
+    "de": "Adressen, Bonjour-Namen und Notizen",
+    "fr": "Adresses, noms Bonjour et notes"
+  },
+  "Состояние и настройки локального коннектора": {
+    "en": "Local connector status and settings",
+    "de": "Status und Einstellungen des lokalen Konnektors",
+    "fr": "État et réglages du connecteur local"
+  },
+  "Настройки MCP": {
+    "en": "MCP settings",
+    "de": "MCP-Einstellungen",
+    "fr": "Réglages MCP"
+  },
+  "Bonjour недоступен": {
+    "en": "Bonjour unavailable",
+    "de": "Bonjour nicht verfügbar",
+    "fr": "Bonjour indisponible"
+  },
+  "Справочник LanScan": {
+    "en": "LanScan catalog",
+    "de": "LanScan-Katalog",
+    "fr": "Catalogue LanScan"
+  },
+  "Дополнять пустые поля модели и SMB по MAC из локального снимка LanScan": {
+    "en": "Fill missing model and SMB fields by MAC from a local LanScan snapshot",
+    "de": "Modell und SMB per MAC aus lokalem LanScan-Abbild ergänzen",
+    "fr": "Compléter le modèle et SMB par MAC depuis un instantané LanScan local"
+  },
+  "Разбудить по MAC в текущей сети": {
+    "en": "Wake by MAC on this network",
+    "de": "Per MAC in diesem Netzwerk wecken",
+    "fr": "Réveiller par MAC sur ce réseau"
+  },
+  "Порты": {
+    "en": "Ports",
+    "de": "Ports",
+    "fr": "Ports"
+  },
+  "Выберите другое устройство в локальной сети для проверки TCP": {
+    "en": "Select another local device to check TCP",
+    "de": "Anderes lokales Gerät für TCP-Prüfung wählen",
+    "fr": "Choisir un autre appareil local pour tester TCP"
+  },
+  "Экспорт CSV": {
+    "en": "Export CSV",
+    "de": "CSV-Export",
+    "fr": "Exporter CSV"
+  },
+  "Мониторинг остановлен · сеть изменилась": {
+    "en": "Monitoring stopped · network changed",
+    "de": "Überwachung gestoppt · Netzwerk gewechselt",
+    "fr": "Suivi arrêté · réseau modifié"
+  },
+  "Показаны записи выбранного диапазона": {
+    "en": "Showing the selected range",
+    "de": "Ausgewählter Bereich wird angezeigt",
+    "fr": "Affichage de la plage choisie"
+  },
+  "Имя устройства": {
+    "en": "Device name",
+    "de": "Gerätename",
+    "fr": "Nom de l’appareil"
+  },
+  "Готово": {
+    "en": "Done",
+    "de": "Fertig",
+    "fr": "Terminé"
+  },
+  "Выберите JSON или core.device_registry": {
+    "en": "Select JSON or core.device_registry",
+    "de": "JSON oder core.device_registry wählen",
+    "fr": "Choisir un fichier JSON ou core.device_registry"
+  },
+  "Выберите файл размером до 8 МБ.": {
+    "en": "Select a file up to 8 MB.",
+    "de": "Datei bis 8 MB wählen.",
+    "fr": "Choisissez un fichier de 8 Mo maximum."
+  },
+  "Справочник обновлён": {
+    "en": "Catalog updated",
+    "de": "Katalog aktualisiert",
+    "fr": "Catalogue mis à jour"
+  },
+  "Нет однозначных пар MAC и имени или файл недоступен. Справочник сохранён без изменений.": {
+    "en": "No unique MAC and name pairs or file unavailable. Catalog unchanged.",
+    "de": "Keine eindeutigen MAC-Namenspaare oder Datei nicht verfügbar. Katalog unverändert.",
+    "fr": "Aucune paire MAC et nom unique ou fichier indisponible. Catalogue inchangé."
+  },
+  "В справочнике · {0}    Совпало по MAC · {1}    Подсказки · {2}": {
+    "en": "Catalog · {0}    MAC matches · {1}    Hints · {2}",
+    "de": "Katalog · {0}    MAC-Treffer · {1}    Hinweise · {2}",
+    "fr": "Catalogue · {0}    MAC associées · {1}    Indices · {2}"
+  },
+  "Показать": {
+    "en": "Show",
+    "de": "Anzeigen",
+    "fr": "Afficher"
+  },
+  "Импорт заменяет справочник. Выберите core.device_registry из Home Assistant или JSON с полями mac и name. Совпавшие имена доступны через MCP при разрешённом чтении. Подсказки по модели и сетевым именам требуют проверки.": {
+    "en": "Import replaces the catalog. Select Home Assistant core.device_registry or JSON with mac and name. MCP can read matched names if allowed. Verify model and network name hints.",
+    "de": "Import ersetzt den Katalog. Home Assistant core.device_registry oder JSON mit mac und name wählen. MCP kann zugeordnete Namen bei Lesefreigabe abrufen. Hinweise zu Modell und Netzwerknamen prüfen.",
+    "fr": "L’import remplace le catalogue. Choisissez core.device_registry de Home Assistant ou un JSON avec mac et name. MCP peut lire les noms associés si autorisé. Vérifiez les indices de modèle et de nom réseau."
+  },
+  "Импортировать…": {
+    "en": "Import…",
+    "de": "Importieren…",
+    "fr": "Importer…"
+  },
+  "Очистить справочник": {
+    "en": "Clear catalog",
+    "de": "Katalog leeren",
+    "fr": "Vider le catalogue"
+  },
+  "Умный дом · MAC · ": {
+    "en": "Smart home · MAC · ",
+    "de": "Smart Home · MAC · ",
+    "fr": "Maison connectée · MAC · "
+  },
+  "Подсказка · ": {
+    "en": "Hint · ",
+    "de": "Hinweis · ",
+    "fr": "Indice · "
+  },
+  "В истории с ": {
+    "en": "Recorded since ",
+    "de": "Erfasst seit ",
+    "fr": "Enregistré depuis "
+  },
+  "Наблюдений · {0}    Ответов · {1}": {
+    "en": "Observations · {0}    Replies · {1}",
+    "de": "Beobachtungen · {0}    Antworten · {1}",
+    "fr": "Observations · {0}    Réponses · {1}"
+  },
+  "Последнее имя · ": {
+    "en": "Last name · ",
+    "de": "Letzter Name · ",
+    "fr": "Dernier nom · "
+  },
+  "Последняя модель · ": {
+    "en": "Last model · ",
+    "de": "Letztes Modell · ",
+    "fr": "Dernier modèle · "
+  },
+  "Источник имени · ": {
+    "en": "Name source · ",
+    "de": "Namensquelle · ",
+    "fr": "Source du nom · "
+  },
+  "TCP через Bonjour · ": {
+    "en": "TCP via Bonjour · ",
+    "de": "TCP über Bonjour · ",
+    "fr": "TCP via Bonjour · "
+  },
+  "Локально назначенный MAC": {
+    "en": "Locally administered MAC",
+    "de": "Lokal verwaltete MAC",
+    "fr": "MAC administrée localement"
+  },
+  "DHCP · аренда без имени": {
+    "en": "DHCP · unnamed lease",
+    "de": "DHCP · Lease ohne Namen",
+    "fr": "DHCP · bail sans nom"
+  },
+  "DHCP · привязка без имени": {
+    "en": "DHCP · unnamed reservation",
+    "de": "DHCP · Reservierung ohne Namen",
+    "fr": "DHCP · réservation sans nom"
+  },
+  "DHCP · нет совпадения MAC и IP": {
+    "en": "DHCP · no MAC and IP match",
+    "de": "DHCP · MAC und IP stimmen nicht überein",
+    "fr": "DHCP · MAC et IP sans correspondance"
+  },
+  "Сверьте MAC с адресом Wi-Fi в настройках устройства для этой сети.": {
+    "en": "Compare the MAC with the Wi-Fi address in the device settings for this network.",
+    "de": "MAC mit der WLAN-Adresse in den Geräteeinstellungen für dieses Netzwerk vergleichen.",
+    "fr": "Comparez la MAC avec l’adresse Wi-Fi dans les réglages de l’appareil pour ce réseau."
+  },
+  "Модель · ": {
+    "en": "Model · ",
+    "de": "Modell · ",
+    "fr": "Modèle · "
+  },
+  "Группа · ": {
+    "en": "Group · ",
+    "de": "Gruppe · ",
+    "fr": "Groupe · "
+  },
+  "Ответ на ping · ": {
+    "en": "Ping reply · ",
+    "de": "Ping-Antwort · ",
+    "fr": "Réponse au ping · "
+  },
+  "Открыть SMB в Finder": {
+    "en": "Open SMB in Finder",
+    "de": "SMB im Finder öffnen",
+    "fr": "Ouvrir SMB dans le Finder"
+  },
+  "Своё имя": {
+    "en": "Custom name",
+    "de": "Eigener Name",
+    "fr": "Nom personnalisé"
+  },
+  "Ссылка HTTP или HTTPS": {
+    "en": "HTTP or HTTPS link",
+    "de": "HTTP- oder HTTPS-Link",
+    "fr": "Lien HTTP ou HTTPS"
+  },
+  "Открыть ссылку": {
+    "en": "Open link",
+    "de": "Link öffnen",
+    "fr": "Ouvrir le lien"
+  },
+  "Заметка": {
+    "en": "Note",
+    "de": "Notiz",
+    "fr": "Note"
+  },
+  "У адреса Bonjour нет MAC. Сохранение имени отключено.": {
+    "en": "This Bonjour address has no MAC. Cannot save a name.",
+    "de": "Diese Bonjour-Adresse hat keine MAC. Name kann nicht gespeichert werden.",
+    "fr": "Cette adresse Bonjour n’a pas de MAC. Impossible d’enregistrer un nom."
+  },
+  "Запись в кэше не подтверждает, что устройство сейчас в сети.": {
+    "en": "A cached entry does not confirm that the device is online.",
+    "de": "Ein Cache-Eintrag bestätigt keine aktuelle Verbindung.",
+    "fr": "Une entrée en cache ne confirme pas que l’appareil est en ligne."
+  },
+  "Сеть сменилась. Проверьте выбранный интерфейс.": {
+    "en": "Network changed. Check the selected interface.",
+    "de": "Netzwerk gewechselt. Gewählte Schnittstelle prüfen.",
+    "fr": "Réseau modifié. Vérifiez l’interface choisie."
+  },
+  "Сеть сменилась. Выберите диапазон заново.": {
+    "en": "Network changed. Select the range again.",
+    "de": "Netzwerk gewechselt. Bereich erneut wählen.",
+    "fr": "Réseau modifié. Sélectionnez à nouveau la plage."
+  },
+  "Выберите подключённую частную сеть до 254 адресов": {
+    "en": "Select a connected private network with up to 254 addresses",
+    "de": "Verbundenes privates Netzwerk mit bis zu 254 Adressen wählen",
+    "fr": "Choisissez un réseau privé connecté de 254 adresses maximum"
+  },
+  "Проверка локальной сети…": {
+    "en": "Checking local network…",
+    "de": "Lokales Netzwerk wird geprüft…",
+    "fr": "Analyse du réseau local…"
+  },
+  "Обновление кэша и поиск Bonjour…": {
+    "en": "Refreshing cache and browsing Bonjour…",
+    "de": "Cache wird aktualisiert, Bonjour-Suche läuft…",
+    "fr": "Actualisation du cache et recherche Bonjour…"
+  },
+  "Чтение таблицы аренд…": {
+    "en": "Reading leases…",
+    "de": "Leases werden gelesen…",
+    "fr": "Lecture des baux…"
+  },
+  "Выбран другой шлюз или интерфейс": {
+    "en": "Different gateway or interface selected",
+    "de": "Anderes Gateway oder andere Schnittstelle gewählt",
+    "fr": "Autre passerelle ou interface sélectionnée"
+  },
+  "Проверено адресов: ": {
+    "en": "Addresses checked: ",
+    "de": "Geprüfte Adressen: ",
+    "fr": "Adresses vérifiées : "
+  },
+  "Обновлено · ": {
+    "en": "Updated · ",
+    "de": "Aktualisiert · ",
+    "fr": "Mis à jour · "
+  },
+  "Сеть изменилась": {
+    "en": "Network changed",
+    "de": "Netzwerk gewechselt",
+    "fr": "Réseau modifié"
+  },
+  "Определение имён…": {
+    "en": "Resolving names…",
+    "de": "Namen werden aufgelöst…",
+    "fr": "Résolution des noms…"
+  },
+  "Ответили на ping: ": {
+    "en": "Ping replies: ",
+    "de": "Ping-Antworten: ",
+    "fr": "Réponses au ping : "
+  },
+  "Кэш macOS и Bonjour": {
+    "en": "macOS cache and Bonjour",
+    "de": "macOS-Cache und Bonjour",
+    "fr": "Cache macOS et Bonjour"
+  },
+  " с": {
+    "en": " s",
+    "de": " s",
+    "fr": " s"
+  },
+  "Обновление прервано": {
+    "en": "Refresh interrupted",
+    "de": "Aktualisierung unterbrochen",
+    "fr": "Actualisation interrompue"
+  },
+  "Остановлено": {
+    "en": "Stopped",
+    "de": "Gestoppt",
+    "fr": "Arrêté"
+  },
+  "Обновление не выполнено": {
+    "en": "Refresh failed",
+    "de": "Aktualisierung fehlgeschlagen",
+    "fr": "Échec de l’actualisation"
+  },
+  "Ошибка · ": {
+    "en": "Error · ",
+    "de": "Fehler · ",
+    "fr": "Erreur · "
+  },
+  "Модель доступна. Проверка не расходует токены генерации.": {
+    "en": "Model available. This check uses no generation tokens.",
+    "de": "Modell verfügbar. Die Prüfung verbraucht keine Generierungstokens.",
+    "fr": "Modèle disponible. Ce test ne consomme aucun jeton de génération."
+  },
+  "Доступ подтверждён": {
+    "en": "Access confirmed",
+    "de": "Zugriff bestätigt",
+    "fr": "Accès confirmé"
+  },
+  "Нужен ключ API": {
+    "en": "API key required",
+    "de": "API-Schlüssel erforderlich",
+    "fr": "Clé API requise"
+  },
+  "Ключ не проверен": {
+    "en": "Key not verified",
+    "de": "Schlüssel ungeprüft",
+    "fr": "Clé non vérifiée"
+  },
+  "Получить ключ": {
+    "en": "Get key",
+    "de": "Schlüssel anfordern",
+    "fr": "Obtenir une clé"
+  },
+  "Ключ OpenAI API": {
+    "en": "OpenAI API key",
+    "de": "OpenAI-API-Schlüssel",
+    "fr": "Clé API OpenAI"
+  },
+  "Забыть": {
+    "en": "Forget",
+    "de": "Vergessen",
+    "fr": "Oublier"
+  },
+  "Проверить ключ": {
+    "en": "Check key",
+    "de": "Schlüssel prüfen",
+    "fr": "Vérifier la clé"
+  },
+  "Ключ хранится в памяти до закрытия окна приложения. Проверка запрашивает сведения о модели без отправки сводки.": {
+    "en": "The key stays in memory until the window closes. Checking requests model details without sending the summary.",
+    "de": "Der Schlüssel bleibt bis zum Schließen des Fensters im Speicher. Die Prüfung ruft Modelldaten ohne Übersicht ab.",
+    "fr": "La clé reste en mémoire jusqu’à la fermeture de la fenêtre. La vérification demande les détails du modèle sans envoyer le résumé."
+  },
+  "Сводка видимых строк": {
+    "en": "Visible rows summary",
+    "de": "Übersicht sichtbarer Zeilen",
+    "fr": "Résumé des lignes visibles"
+  },
+  "Ваш вопрос о сводке (необязательно)": {
+    "en": "Your question about the summary (optional)",
+    "de": "Frage zur Übersicht (optional)",
+    "fr": "Votre question sur le résumé (facultatif)"
+  },
+  "В OpenAI уйдут эти счётчики, просьба их объяснить и текст вопроса. Приложение не добавляет IP, MAC, имена или заметки. Оплата по тарифу API.": {
+    "en": "OpenAI receives these counts, a request to explain them and your question. The app adds no IPs, MACs, names or notes. API charges apply.",
+    "de": "OpenAI erhält diese Zahlen, die Bitte um Erklärung und Ihre Frage. Die App ergänzt keine IPs, MACs, Namen oder Notizen. API-Gebühren fallen an.",
+    "fr": "OpenAI reçoit ces chiffres, une demande d’explication et votre question. L’app n’ajoute ni IP, ni MAC, ni noms, ni notes. Tarifs API applicables."
+  },
+  "Закрыть": {
+    "en": "Close",
+    "de": "Schließen",
+    "fr": "Fermer"
+  },
+  "Отменить": {
+    "en": "Cancel",
+    "de": "Abbrechen",
+    "fr": "Annuler"
+  },
+  "Отправить сводку": {
+    "en": "Send summary",
+    "de": "Übersicht senden",
+    "fr": "Envoyer le résumé"
+  },
+  "Копировать ": {
+    "en": "Copy ",
+    "de": "Kopieren ",
+    "fr": "Copier "
+  },
+  "Скопировано": {
+    "en": "Copied",
+    "de": "Kopiert",
+    "fr": "Copié"
+  },
+  "Сетевой интерфейс": {
+    "en": "Network interface",
+    "de": "Netzwerkschnittstelle",
+    "fr": "Interface réseau"
+  },
+  "Маска": {
+    "en": "Mask",
+    "de": "Maske",
+    "fr": "Masque"
+  },
+  "Шлюз": {
+    "en": "Gateway",
+    "de": "Gateway",
+    "fr": "Passerelle"
+  },
+  "Диапазон адресов": {
+    "en": "Address range",
+    "de": "Adressbereich",
+    "fr": "Plage d’adresses"
+  },
+  "Сохранённые": {
+    "en": "Saved",
+    "de": "Gespeichert",
+    "fr": "Enregistrées"
+  },
+  "Выбрать диапазон": {
+    "en": "Select range",
+    "de": "Bereich wählen",
+    "fr": "Choisir la plage"
+  },
+  "Удалить сохранённый диапазон": {
+    "en": "Remove saved range",
+    "de": "Gespeicherten Bereich löschen",
+    "fr": "Supprimer la plage enregistrée"
+  },
+  "От": {
+    "en": "From",
+    "de": "Von",
+    "fr": "De"
+  },
+  "Начало": {
+    "en": "Start",
+    "de": "Anfang",
+    "fr": "Début"
+  },
+  "Сохранить": {
+    "en": "Save",
+    "de": "Speichern",
+    "fr": "Enregistrer"
+  },
+  "Диапазон сохранён": {
+    "en": "Range saved",
+    "de": "Bereich gespeichert",
+    "fr": "Plage enregistrée"
+  },
+  "До": {
+    "en": "To",
+    "de": "Bis",
+    "fr": "À"
+  },
+  "Конец": {
+    "en": "End",
+    "de": "Ende",
+    "fr": "Fin"
+  },
+  "Сбросить": {
+    "en": "Reset",
+    "de": "Zurücksetzen",
+    "fr": "Réinitialiser"
+  },
+  "Проверьте границы и порядок адресов в этой подсети.": {
+    "en": "Check address limits and order in this subnet.",
+    "de": "Adressgrenzen und Reihenfolge im Subnetz prüfen.",
+    "fr": "Vérifiez les limites et l’ordre des adresses du sous-réseau."
+  },
+  "Для этого интерфейса доступен только просмотр.": {
+    "en": "This interface is view only.",
+    "de": "Schnittstelle nur zur Ansicht.",
+    "fr": "Interface en lecture seule."
+  },
+  "Адресов в диапазоне: ": {
+    "en": "Addresses in range: ",
+    "de": "Adressen im Bereich: ",
+    "fr": "Adresses dans la plage : "
+  },
+  "Быстрая проверка · до 650 мс на адрес": {
+    "en": "Quick check · up to 650 ms per address",
+    "de": "Schnelltest · bis 650 ms pro Adresse",
+    "fr": "Test rapide · 650 ms maximum par adresse"
+  },
+  "Отключите для устройств с медленным ответом. Стандартный предел — 1 секунда.": {
+    "en": "Disable for slow devices. Default timeout is 1 second.",
+    "de": "Für langsame Geräte ausschalten. Standardlimit ist 1 Sekunde.",
+    "fr": "Désactiver pour les appareils lents. Délai normal de 1 seconde."
+  },
+  "Одновременно проверять адресов": {
+    "en": "Concurrent addresses",
+    "de": "Parallele Adressen",
+    "fr": "Adresses simultanées"
+  },
+  "Идентификация": {
+    "en": "Identification",
+    "de": "Erkennung",
+    "fr": "Identification"
+  },
+  "Имя SMB": {
+    "en": "SMB name",
+    "de": "SMB-Name",
+    "fr": "Nom SMB"
+  },
+  "Домен SMB": {
+    "en": "SMB domain",
+    "de": "SMB-Domäne",
+    "fr": "Domaine SMB"
+  },
+  "Комментарии": {
+    "en": "Comments",
+    "de": "Kommentare",
+    "fr": "Commentaires"
+  },
+  "Ответ на ping": {
+    "en": "Ping reply",
+    "de": "Ping-Antwort",
+    "fr": "Réponse au ping"
+  },
+  "Сеть": {
+    "en": "Network",
+    "de": "Netzwerk",
+    "fr": "Réseau"
+  },
+  "Источник подписи": {
+    "en": "Label source",
+    "de": "Bezeichnungsquelle",
+    "fr": "Source du libellé"
+  },
+  "Выбрано в таблице · ": {
+    "en": "Selected in table · ",
+    "de": "Tabellenauswahl · ",
+    "fr": "Sélection du tableau · "
+  },
+  "Избранное": {
+    "en": "Favorites",
+    "de": "Favoriten",
+    "fr": "Favoris"
+  },
+  "Убрать из избранного": {
+    "en": "Remove from favorites",
+    "de": "Aus Favoriten entfernen",
+    "fr": "Retirer des favoris"
+  },
+  "Запомнить MAC на этом Mac": {
+    "en": "Remember MAC on this Mac",
+    "de": "MAC auf diesem Mac speichern",
+    "fr": "Mémoriser la MAC sur ce Mac"
+  },
+  "Проверьте MAC-адрес устройства.": {
+    "en": "Check the device MAC address.",
+    "de": "MAC-Adresse des Geräts prüfen.",
+    "fr": "Vérifiez l’adresse MAC de l’appareil."
+  },
+  "На устройство с этим MAC будет отправлен один пакет пробуждения через UDP 9 в локальной сети. На принимающем устройстве должна быть включена поддержка Wake-on-LAN.": {
+    "en": "One wake packet will be sent to this MAC on the local network via UDP 9. Wake-on-LAN must be enabled on the receiving device.",
+    "de": "Ein Weckpaket wird per UDP 9 an diese MAC im lokalen Netz gesendet. Wake-on-LAN muss am Zielgerät aktiviert sein.",
+    "fr": "Un paquet de réveil sera envoyé à cette MAC sur le réseau local via UDP 9. Wake-on-LAN doit être activé sur l’appareil cible."
+  },
+  "Отправить пакет": {
+    "en": "Send packet",
+    "de": "Paket senden",
+    "fr": "Envoyer le paquet"
+  },
+  "Пакет отправлен. Пробуждение пока не подтверждено.": {
+    "en": "Packet sent. Wake not yet confirmed.",
+    "de": "Paket gesendet. Aufwachen noch nicht bestätigt.",
+    "fr": "Paquet envoyé. Réveil non confirmé."
+  },
+  "Не удалось найти Finder.": {
+    "en": "Finder not found.",
+    "de": "Finder nicht gefunden.",
+    "fr": "Finder introuvable."
+  },
+  "Не удалось открыть Finder. ": {
+    "en": "Could not open Finder. ",
+    "de": "Finder konnte nicht geöffnet werden. ",
+    "fr": "Impossible d’ouvrir le Finder. "
+  },
+  "Проверка остановлена": {
+    "en": "Check stopped",
+    "de": "Prüfung gestoppt",
+    "fr": "Test arrêté"
+  },
+  "Проверка TCP-портов": {
+    "en": "TCP port check",
+    "de": "TCP-Portprüfung",
+    "fr": "Test des ports TCP"
+  },
+  "Доступен": {
+    "en": "Available",
+    "de": "Verfügbar",
+    "fr": "Disponible"
+  },
+  "Открыть в Finder": {
+    "en": "Open in Finder",
+    "de": "Im Finder öffnen",
+    "fr": "Ouvrir dans le Finder"
+  },
+  "Открыть общие папки SMB в Finder": {
+    "en": "Open SMB shares in Finder",
+    "de": "SMB-Freigaben im Finder öffnen",
+    "fr": "Ouvrir les partages SMB dans le Finder"
+  },
+  "Открыть ": {
+    "en": "Open ",
+    "de": "Öffnen ",
+    "fr": "Ouvrir "
+  },
+  " в Finder": {
+    "en": " in Finder",
+    "de": " im Finder",
+    "fr": " dans le Finder"
+  },
+  "Объявлены через Bonjour · ": {
+    "en": "Advertised via Bonjour · ",
+    "de": "Über Bonjour gemeldet · ",
+    "fr": "Annoncés via Bonjour · "
+  },
+  "Проверяется только TCP-соединение с выбранным устройством. Отсутствие ответа за секунду не означает, что порт закрыт.": {
+    "en": "Only the TCP connection to the selected device is checked. No reply within one second does not prove the port is closed.",
+    "de": "Nur die TCP-Verbindung zum gewählten Gerät wird geprüft. Keine Antwort innerhalb einer Sekunde bedeutet nicht, dass der Port geschlossen ist.",
+    "fr": "Seule la connexion TCP à l’appareil choisi est testée. Une seconde sans réponse ne prouve pas que le port est fermé."
+  },
+  "Проверить порты": {
+    "en": "Check ports",
+    "de": "Ports prüfen",
+    "fr": "Tester les ports"
+  },
+  "Повторить": {
+    "en": "Retry",
+    "de": "Wiederholen",
+    "fr": "Réessayer"
+  },
+  "Не удалось прочитать историю. Файл сохранён без изменений.": {
+    "en": "Could not read history. File kept unchanged.",
+    "de": "Verlauf konnte nicht gelesen werden. Datei unverändert.",
+    "fr": "Lecture de l’historique impossible. Fichier inchangé."
+  },
+  "Новые ответы · ": {
+    "en": "New replies · ",
+    "de": "Neue Antworten · ",
+    "fr": "Nouvelles réponses · "
+  },
+  " и ещё {0}": {
+    "en": " and {0} more",
+    "de": " und {0} weitere",
+    "fr": " et {0} de plus"
+  },
+  "Новые устройства в сети": {
+    "en": "New network devices",
+    "de": "Neue Netzwerkgeräte",
+    "fr": "Nouveaux appareils réseau"
+  },
+  "Впервые ответили на ping · {0}. Подробности в истории lanscaner.": {
+    "en": "First ping replies · {0}. See lanscaner history for details.",
+    "de": "Erste Ping-Antworten · {0}. Details im lanscaner-Verlauf.",
+    "fr": "Premières réponses au ping · {0}. Détails dans l’historique de lanscaner."
+  },
+  "Разрешите уведомления lanscaner в системных настройках macOS.": {
+    "en": "Allow lanscaner notifications in macOS System Settings.",
+    "de": "Mitteilungen für lanscaner in den macOS-Systemeinstellungen erlauben.",
+    "fr": "Autorisez les notifications de lanscaner dans les réglages système de macOS."
+  },
+  "История не сохранена · ": {
+    "en": "History not saved · ",
+    "de": "Verlauf nicht gespeichert · ",
+    "fr": "Historique non enregistré · "
+  },
+  " · {0} ответов": {
+    "en": " · {0} replies",
+    "de": " · {0} Antworten",
+    "fr": " · {0} réponses"
+  },
+  "Мониторинг": {
+    "en": "Monitoring",
+    "de": "Überwachung",
+    "fr": "Suivi"
+  },
+  "Выкл": {
+    "en": "Off",
+    "de": "Aus",
+    "fr": "Désactivé"
+  },
+  "Каждые {0} мин": {
+    "en": "Every {0} min",
+    "de": "Alle {0} Min.",
+    "fr": "Toutes les {0} min"
+  },
+  "Уведомления macOS": {
+    "en": "macOS notifications",
+    "de": "macOS-Mitteilungen",
+    "fr": "Notifications macOS"
+  },
+  "Пока приложение открыто, мониторинг повторяет проверку выбранной сети. Первый снимок задаёт точку отсчёта. Уведомления приходят при первом ответе в сохранённой истории диапазона.": {
+    "en": "Monitoring checks the selected network while the app is open. The first snapshot is the baseline. Notifications mark the first reply in the retained history for this range.",
+    "de": "Bei geöffneter App wird das gewählte Netz regelmäßig geprüft. Das erste Abbild ist die Basis. Eine Meldung erfolgt bei der ersten Antwort im gespeicherten Verlauf dieses Bereichs.",
+    "fr": "Le suivi analyse le réseau choisi tant que l’app est ouverte. Le premier instantané sert de référence. Une notification signale la première réponse dans l’historique de cette plage."
+  },
+  "Снимок": {
+    "en": "Snapshot",
+    "de": "Abbild",
+    "fr": "Instantané"
+  },
+  "Устройства": {
+    "en": "Devices",
+    "de": "Geräte",
+    "fr": "Appareils"
+  },
+  "Сравнение": {
+    "en": "Compare",
+    "de": "Vergleich",
+    "fr": "Comparaison"
+  },
+  "Доступность": {
+    "en": "Availability",
+    "de": "Verfügbarkeit",
+    "fr": "Disponibilité"
+  },
+  "Имя, IP или MAC": {
+    "en": "Name, IP or MAC",
+    "de": "Name, IP oder MAC",
+    "fr": "Nom, IP ou MAC"
+  },
+  "Сравнить с": {
+    "en": "Compare with",
+    "de": "Vergleichen mit",
+    "fr": "Comparer avec"
+  },
+  "Изменений нет": {
+    "en": "No changes",
+    "de": "Keine Änderungen",
+    "fr": "Aucun changement"
+  },
+  "Нет совпадений": {
+    "en": "No matches",
+    "de": "Keine Treffer",
+    "fr": "Aucun résultat"
+  },
+  "Нет более раннего снимка": {
+    "en": "No earlier snapshot",
+    "de": "Kein früheres Abbild",
+    "fr": "Aucun instantané antérieur"
+  },
+  "Нужны две завершённые проверки одного диапазона.": {
+    "en": "Two completed scans of the same range are required.",
+    "de": "Zwei abgeschlossene Scans desselben Bereichs erforderlich.",
+    "fr": "Deux analyses terminées de la même plage sont nécessaires."
+  },
+  "Ответы / проверки диапазона · до выбранного снимка включительно": {
+    "en": "Replies / scans up to and including this snapshot",
+    "de": "Antworten / Scans bis einschließlich dieses Abbilds",
+    "fr": "Réponses / analyses jusqu’à cet instantané inclus"
+  },
+  "Первая запись · ": {
+    "en": "First seen · ",
+    "de": "Erster Eintrag · ",
+    "fr": "Première détection · "
+  },
+  "    Последний ответ · ": {
+    "en": "    Last reply · ",
+    "de": "    Letzte Antwort · ",
+    "fr": "    Dernière réponse · "
+  },
+  "нет": {
+    "en": "none",
+    "de": "keine",
+    "fr": "aucune"
+  },
+  "{0} записей · {1} ответов · {2} с · без этого Mac": {
+    "en": "{0} records · {1} replies · {2} s · excluding this Mac",
+    "de": "{0} Einträge · {1} Antworten · {2} s · ohne diesen Mac",
+    "fr": "{0} entrées · {1} réponses · {2} s · hors de ce Mac"
+  },
+  "История пока пуста": {
+    "en": "History is empty",
+    "de": "Verlauf ist leer",
+    "fr": "Historique vide"
+  },
+  "Нажмите «Сканировать». Обновление кэша не записывается.": {
+    "en": "Click Scan. Cache refreshes are not recorded.",
+    "de": "Auf Scannen klicken. Cache-Aktualisierungen werden nicht erfasst.",
+    "fr": "Cliquez sur Analyser. Les actualisations du cache ne sont pas enregistrées."
+  },
+  "Последние 100 проверок на этом Mac": {
+    "en": "Last 100 scans on this Mac",
+    "de": "Letzte 100 Scans auf diesem Mac",
+    "fr": "100 dernières analyses sur ce Mac"
+  },
+  "Удалить историю…": {
+    "en": "Delete history…",
+    "de": "Verlauf löschen…",
+    "fr": "Supprimer l’historique…"
+  },
+  "Удалить историю, резервную копию, раскладку карты, привязки MAC и профили?": {
+    "en": "Delete history, backup, map layout, MAC links and profiles?",
+    "de": "Verlauf, Sicherung, Kartenlayout, MAC-Zuordnungen und Profile löschen?",
+    "fr": "Supprimer l’historique, la sauvegarde, la disposition, les associations MAC et les profils ?"
+  },
+  "Отмена": {
+    "en": "Cancel",
+    "de": "Abbrechen",
+    "fr": "Annuler"
+  },
+  "Удалить": {
+    "en": "Delete",
+    "de": "Löschen",
+    "fr": "Supprimer"
+  },
+  "Ошибка": {
+    "en": "Error",
+    "de": "Fehler",
+    "fr": "Erreur"
+  },
+  "Проверка": {
+    "en": "Checking",
+    "de": "Prüfung",
+    "fr": "Vérification"
+  },
+  "Готов": {
+    "en": "Ready",
+    "de": "Bereit",
+    "fr": "Prêt"
+  },
+  "Запуск": {
+    "en": "Starting",
+    "de": "Start",
+    "fr": "Démarrage"
+  },
+  "Коннектор Codex": {
+    "en": "Codex connector",
+    "de": "Codex-Konnektor",
+    "fr": "Connecteur Codex"
+  },
+  "Канал": {
+    "en": "Channel",
+    "de": "Kanal",
+    "fr": "Canal"
+  },
+  "stdio · локальный Unix-сокет": {
+    "en": "stdio · local Unix socket",
+    "de": "stdio · lokaler Unix-Socket",
+    "fr": "stdio · socket Unix local"
+  },
+  "Запросов с запуска": {
+    "en": "Requests since launch",
+    "de": "Anfragen seit Start",
+    "fr": "Requêtes depuis le démarrage"
+  },
+  "Последний запрос": {
+    "en": "Last request",
+    "de": "Letzte Anfrage",
+    "fr": "Dernière requête"
+  },
+  "Выполнен": {
+    "en": "Completed",
+    "de": "Abgeschlossen",
+    "fr": "Terminée"
+  },
+  "Ошибка запроса": {
+    "en": "Request failed",
+    "de": "Anfrage fehlgeschlagen",
+    "fr": "Échec de la requête"
+  },
+  "Пока нет": {
+    "en": "None yet",
+    "de": "Noch keine",
+    "fr": "Aucune"
+  },
+  "Проверить связь": {
+    "en": "Test connection",
+    "de": "Verbindung testen",
+    "fr": "Tester la connexion"
+  },
+  "Перезапустить": {
+    "en": "Restart",
+    "de": "Neu starten",
+    "fr": "Redémarrer"
+  },
+  "Канал отвечает · ": {
+    "en": "Channel responding · ",
+    "de": "Kanal antwortet · ",
+    "fr": "Le canal répond · "
+  },
+  "Проверка обращается к локальному сокету. Запросы клиентов учитываются отдельно.": {
+    "en": "The test uses the local socket. Client requests are counted separately.",
+    "de": "Der Test nutzt den lokalen Socket. Clientanfragen werden getrennt gezählt.",
+    "fr": "Le test utilise le socket local. Les requêtes des clients sont comptées séparément."
+  },
+  "Локальный доступ MCP": {
+    "en": "Local MCP access",
+    "de": "Lokaler MCP-Zugriff",
+    "fr": "Accès MCP local"
+  },
+  "Сводка по таблице и время обновления": {
+    "en": "Table summary and refresh time",
+    "de": "Tabellenübersicht und Aktualisierungszeit",
+    "fr": "Résumé du tableau et heure d’actualisation"
+  },
+  "Обновление и сканирование": {
+    "en": "Refresh and scan",
+    "de": "Aktualisieren und scannen",
+    "fr": "Actualisation et analyse"
+  },
+  "Кэш, сканирование, мониторинг и загрузка баз IEEE": {
+    "en": "Cache, scans, monitoring and IEEE downloads",
+    "de": "Cache, Scans, Überwachung und IEEE-Downloads",
+    "fr": "Cache, analyses, suivi et chargement IEEE"
+  },
+  "Просмотр и поиск устройств": {
+    "en": "View and search devices",
+    "de": "Geräte anzeigen und suchen",
+    "fr": "Afficher et rechercher les appareils"
+  },
+  "Таблица и история. Вместе с обновлением — имена и CSV": {
+    "en": "Table and history. With refresh enabled, aliases and CSV",
+    "de": "Tabelle und Verlauf. Mit Aktualisierung auch Namen und CSV",
+    "fr": "Tableau et historique. Avec actualisation, noms et CSV"
+  },
+  "Открытие окон Wake-on-LAN и SMB": {
+    "en": "Open Wake-on-LAN and SMB dialogs",
+    "de": "Wake-on-LAN- und SMB-Dialoge öffnen",
+    "fr": "Ouvrir les fenêtres Wake-on-LAN et SMB"
+  },
+  "Отправка пакета и подключение требуют вашего нажатия": {
+    "en": "Sending and connecting require your click",
+    "de": "Senden und Verbinden erfordern Ihren Klick",
+    "fr": "Un clic est requis pour envoyer ou connecter"
+  },
+  "Доступ действует для локальных процессов вашей учётной записи macOS.": {
+    "en": "Access applies to local processes under your macOS account.",
+    "de": "Der Zugriff gilt für lokale Prozesse Ihres macOS-Kontos.",
+    "fr": "Accès réservé aux processus locaux de votre compte macOS."
+  },
+  "Есть ответ": {
+    "en": "Replied",
+    "de": "Antwort erhalten",
+    "fr": "Réponse reçue"
+  },
+  "Без проверки": {
+    "en": "Untested",
+    "de": "Ungeprüft",
+    "fr": "Non testé"
+  },
+  "Без имени": {
+    "en": "Unnamed",
+    "de": "Ohne Namen",
+    "fr": "Sans nom"
+  },
+  "Не удалось сохранить раскладку": {
+    "en": "Could not save layout",
+    "de": "Anordnung nicht gespeichert",
+    "fr": "Disposition non enregistrée"
+  },
+  " — нажмите для просмотра, перетащите для перемещения": {
+    "en": " — click to view, drag to move",
+    "de": " — zum Anzeigen klicken, zum Verschieben ziehen",
+    "fr": " — cliquer pour afficher, glisser pour déplacer"
+  },
+  "Карта сети": {
+    "en": "Network map",
+    "de": "Netzwerkkarte",
+    "fr": "Carte du réseau"
+  },
+  "Логические связи  ·  Узлы можно перетаскивать": {
+    "en": "Logical links · Drag nodes to move",
+    "de": "Logische Verbindungen · Knoten verschiebbar",
+    "fr": "Liens logiques · Nœuds déplaçables"
+  },
+  "Уменьшить масштаб": {
+    "en": "Zoom out",
+    "de": "Verkleinern",
+    "fr": "Zoom arrière"
+  },
+  "Уменьшить": {
+    "en": "Zoom out",
+    "de": "Verkleinern",
+    "fr": "Réduire"
+  },
+  "Увеличить масштаб": {
+    "en": "Zoom in",
+    "de": "Vergrößern",
+    "fr": "Zoom avant"
+  },
+  "Увеличить": {
+    "en": "Zoom in",
+    "de": "Vergrößern",
+    "fr": "Agrandir"
+  },
+  "Авторасстановка": {
+    "en": "Auto layout",
+    "de": "Automatisch anordnen",
+    "fr": "Disposition auto"
+  },
+  "Нет устройств": {
+    "en": "No devices",
+    "de": "Keine Geräte",
+    "fr": "Aucun appareil"
+  },
+  "Измените фильтр или обновите список": {
+    "en": "Change the filter or refresh the list",
+    "de": "Filter ändern oder Liste aktualisieren",
+    "fr": "Modifiez le filtre ou actualisez la liste"
+  },
+  "Не удалось загрузить раскладку": {
+    "en": "Could not load layout",
+    "de": "Anordnung konnte nicht geladen werden",
+    "fr": "Impossible de charger la disposition"
+  },
+  "Сбросить расположение узлов этой сети?": {
+    "en": "Reset node positions on this network?",
+    "de": "Positionen in diesem Netz zurücksetzen?",
+    "fr": "Réinitialiser les positions sur ce réseau ?"
+  },
+  "Привязка и история MAC": {
+    "en": "MAC linking and history",
+    "de": "MAC-Zuordnung und Verlauf",
+    "fr": "Association et historique MAC"
+  },
+  "Общее имя устройства": {
+    "en": "Shared device name",
+    "de": "Gemeinsamer Gerätename",
+    "fr": "Nom commun de l’appareil"
+  },
+  "Отметьте только адреса одного устройства. Справа указаны первое и последнее наблюдения. Отдельная метка «Имя» имеет приоритет над общим именем.": {
+    "en": "Select only addresses of one device. First and last sightings are shown on the right. A custom name overrides the shared name.",
+    "de": "Nur Adressen desselben Geräts wählen. Rechts stehen erste und letzte Erfassung. Ein eigener Name hat Vorrang.",
+    "fr": "Sélectionnez les adresses d’un même appareil. Les premières et dernières détections figurent à droite. Un nom personnalisé est prioritaire."
+  },
+  "Разъединить группу…": {
+    "en": "Unlink group…",
+    "de": "Gruppe trennen…",
+    "fr": "Dissocier le groupe…"
+  },
+  "Сохранить · ": {
+    "en": "Save · ",
+    "de": "Speichern · ",
+    "fr": "Enregistrer · "
+  },
+  "Не удалось сохранить. Проверьте имя и снимите отметки с адресов других групп.": {
+    "en": "Could not save. Check the name and deselect addresses in other groups.",
+    "de": "Speichern fehlgeschlagen. Namen prüfen und Adressen anderer Gruppen abwählen.",
+    "fr": "Échec de l’enregistrement. Vérifiez le nom et désélectionnez les adresses des autres groupes."
+  },
+  "Убрать общее имя и связь адресов? Наблюдения сохранятся.": {
+    "en": "Remove the shared name and address links? Observations will be kept.",
+    "de": "Gemeinsamen Namen und Zuordnung entfernen? Beobachtungen bleiben erhalten.",
+    "fr": "Retirer le nom commun et les associations ? Les observations seront conservées."
+  },
+  "Разъединить": {
+    "en": "Unlink",
+    "de": "Trennen",
+    "fr": "Dissocier"
+  },
+  "База устройств": {
+    "en": "Device database",
+    "de": "Gerätedatenbank",
+    "fr": "Base des appareils"
+  },
+  "Справочники производителей IEEE хранятся на этом Mac. В интернет отправляются только запросы файлов без адресов ваших устройств.": {
+    "en": "IEEE vendor catalogs are stored on this Mac. Downloads do not send device addresses.",
+    "de": "IEEE-Herstellerlisten liegen auf diesem Mac. Downloads übertragen keine Geräteadressen.",
+    "fr": "Les catalogues IEEE sont stockés sur ce Mac. Les téléchargements n’envoient aucune adresse d’appareil."
+  },
+  "Загрузка и проверка · ": {
+    "en": "Downloading and verifying · ",
+    "de": "Download und Prüfung · ",
+    "fr": "Téléchargement et vérification · "
+  },
+  "Обновлено": {
+    "en": "Updated",
+    "de": "Aktualisiert",
+    "fr": "Mis à jour"
+  },
+  "Встроенная копия": {
+    "en": "Bundled copy",
+    "de": "Mitgelieferte Kopie",
+    "fr": "Copie intégrée"
+  },
+  "Ещё не загружено": {
+    "en": "Not downloaded yet",
+    "de": "Noch nicht geladen",
+    "fr": "Pas encore téléchargé"
+  },
+  "Локальная копия · ": {
+    "en": "Local copy · ",
+    "de": "Lokale Kopie · ",
+    "fr": "Copie locale · "
+  },
+  "Загрузка продолжится после закрытия": {
+    "en": "Downloads continue after closing",
+    "de": "Download läuft nach dem Schließen weiter",
+    "fr": "Le téléchargement continue après fermeture"
+  },
+  "Повторить ошибки": {
+    "en": "Retry failed",
+    "de": "Fehlgeschlagene wiederholen",
+    "fr": "Réessayer les échecs"
+  },
+  "Обновить все": {
+    "en": "Update all",
+    "de": "Alle aktualisieren",
+    "fr": "Tout mettre à jour"
+  },
+  "Язык": {
+    "en": "Language",
+    "de": "Sprache",
+    "fr": "Langue"
+  },
+  "Роутеры": {
+    "en": "Routers",
+    "de": "Router",
+    "fr": "Routeurs"
+  },
+  "Интеграции роутеров": {
+    "en": "Router integrations",
+    "de": "Router-Integrationen",
+    "fr": "Intégrations des routeurs"
+  },
+  "Настроено": {
+    "en": "Configured",
+    "de": "Eingerichtet",
+    "fr": "Configuré"
+  },
+  "Не настроено": {
+    "en": "Not configured",
+    "de": "Nicht eingerichtet",
+    "fr": "Non configuré"
+  },
+  "Подключено": {
+    "en": "Connected",
+    "de": "Verbunden",
+    "fr": "Connecté"
+  },
+  "В планах": {
+    "en": "Planned",
+    "de": "Geplant",
+    "fr": "Prévu"
+  },
+  "Список клиентов и имена устройств": {
+    "en": "Client list and device names",
+    "de": "Clientliste und Gerätenamen",
+    "fr": "Liste des clients et noms des appareils"
+  },
+  "Клиенты и привязка к узлам AiMesh": {
+    "en": "Clients and AiMesh nodes",
+    "de": "Clients und AiMesh-Knoten",
+    "fr": "Clients et nœuds AiMesh"
+  },
+  "Клиенты и узлы Deco на совместимых моделях": {
+    "en": "Clients and Deco nodes on supported models",
+    "de": "Clients und Deco-Knoten bei unterstützten Modellen",
+    "fr": "Clients et nœuds Deco sur les modèles compatibles"
+  },
+  "Адаптер пока не подключён. Данные не запрашиваются.": {
+    "en": "Adapter not implemented. No data requested.",
+    "de": "Noch kein Adapter. Keine Datenabfrage.",
+    "fr": "Adaptateur non disponible. Aucune requête."
+  },
+  "Только чтение DHCP через SSH": {
+    "en": "Read-only DHCP via SSH",
+    "de": "DHCP per SSH, nur Lesen",
+    "fr": "Lecture seule du DHCP via SSH"
+  },
+  "Требуется локальный профиль SSH": {
+    "en": "Local SSH profile required",
+    "de": "Lokales SSH-Profil erforderlich",
+    "fr": "Profil SSH local requis"
+  },
+  "Вручную": {
+    "en": "Manual",
+    "de": "Manuell",
+    "fr": "Manuel"
+  },
+  "Привязка MAC": {
+    "en": "MAC link",
+    "de": "MAC-Zuordnung",
+    "fr": "Association MAC"
+  },
+  "DHCP · привязка OpenWrt": {
+    "en": "DHCP · OpenWrt reservation",
+    "de": "DHCP · OpenWrt-Reservierung",
+    "fr": "DHCP · réservation OpenWrt"
+  },
+  "Подтверждено": {
+    "en": "Confirmed",
+    "de": "Bestätigt",
+    "fr": "Confirmé"
+  },
+  "Предположительно": {
+    "en": "Probable",
+    "de": "Wahrscheinlich",
+    "fr": "Probable"
+  },
+  "Неизвестно": {
+    "en": "Unknown",
+    "de": "Unbekannt",
+    "fr": "Inconnu"
+  },
+  "Снова отвечает": {
+    "en": "Responding again",
+    "de": "Antwortet wieder",
+    "fr": "Répond à nouveau"
+  },
+  "Прежнее имя": {
+    "en": "Previous name",
+    "de": "Früherer Name",
+    "fr": "Ancien nom"
+  },
+  "Появилось": {
+    "en": "Appeared",
+    "de": "Neu",
+    "fr": "Apparu"
+  },
+  "Добавлено без ответа": {
+    "en": "Added without reply",
+    "de": "Ohne Antwort hinzugefügt",
+    "fr": "Ajouté sans réponse"
+  },
+  "Нет в списке": {
+    "en": "No longer listed",
+    "de": "Nicht mehr gelistet",
+    "fr": "Absent de la liste"
+  },
+  "Общие папки · SMB": {
+    "en": "Shared folders · SMB",
+    "de": "Freigaben · SMB",
+    "fr": "Dossiers partagés · SMB"
+  },
+  "Печать · IPP": {
+    "en": "Printing · IPP",
+    "de": "Drucken · IPP",
+    "fr": "Impression · IPP"
+  },
+  "Удалённый вход · SSH": {
+    "en": "Remote login · SSH",
+    "de": "Fernzugriff · SSH",
+    "fr": "Connexion à distance · SSH"
+  },
+  "Отказ": {
+    "en": "Refused",
+    "de": "Abgelehnt",
+    "fr": "Refusé"
+  },
+  "Недоступен": {
+    "en": "Unavailable",
+    "de": "Nicht verfügbar",
+    "fr": "Indisponible"
+  },
+  "Нет локального SSH-профиля OpenWrt": {
+    "en": "No local OpenWrt SSH profile",
+    "de": "Kein lokales SSH-Profil für OpenWrt",
+    "fr": "Aucun profil SSH local OpenWrt"
+  },
+  "Нет доступа к DHCP. Проверьте сеть и ключи SSH.": {
+    "en": "No DHCP access. Check network and SSH keys.",
+    "de": "Kein DHCP-Zugriff. Netzwerk und SSH-Schlüssel prüfen.",
+    "fr": "DHCP inaccessible. Vérifiez le réseau et les clés SSH."
+  },
+  "Неполный ответ OpenWrt": {
+    "en": "Incomplete OpenWrt response",
+    "de": "Unvollständige OpenWrt-Antwort",
+    "fr": "Réponse OpenWrt incomplète"
+  },
+  "Без MAC": {
+    "en": "No MAC",
+    "de": "Ohne MAC",
+    "fr": "Sans MAC"
+  },
+  "Модель": {
+    "en": "Model",
+    "de": "Modell",
+    "fr": "Modèle"
+  },
+  "модель": {
+    "en": "model",
+    "de": "Modell",
+    "fr": "modèle"
+  },
+  "домен": {
+    "en": "domain",
+    "de": "Domäne",
+    "fr": "domaine"
+  },
+  "Совместимые службы": {
+    "en": "Compatible services",
+    "de": "Kompatible Dienste",
+    "fr": "Services compatibles"
+  },
+  "Робот-пылесос Dreame": {
+    "en": "Dreame robot vacuum",
+    "de": "Dreame-Saugroboter",
+    "fr": "Robot aspirateur Dreame"
+  },
+  "Робот-пылесос Roborock": {
+    "en": "Roborock robot vacuum",
+    "de": "Roborock-Saugroboter",
+    "fr": "Robot aspirateur Roborock"
+  },
+  "Яндекс Станция": {
+    "en": "Yandex Station",
+    "de": "Yandex Station",
+    "fr": "Yandex Station"
+  },
+  "Телевизор": {
+    "en": "TV",
+    "de": "Fernseher",
+    "fr": "Téléviseur"
+  },
+  "Домофон": {
+    "en": "Intercom",
+    "de": "Gegensprechanlage",
+    "fr": "Interphone"
+  },
+  "Освещение Yeelight": {
+    "en": "Yeelight lighting",
+    "de": "Yeelight-Beleuchtung",
+    "fr": "Éclairage Yeelight"
+  },
+  "Неверный формат реестра": {
+    "en": "Invalid registry format",
+    "de": "Ungültiges Registerformat",
+    "fr": "Format de registre incorrect"
+  },
+  "Неполная база данных": {
+    "en": "Incomplete database",
+    "de": "Unvollständige Datenbank",
+    "fr": "Base incomplète"
+  },
+  "Ошибка HTTP": {
+    "en": "HTTP error",
+    "de": "HTTP-Fehler",
+    "fr": "Erreur HTTP"
+  },
+  "Локальный канал не ответил. Перезапустите коннектор.": {
+    "en": "Local channel did not respond. Restart the connector.",
+    "de": "Lokaler Kanal antwortet nicht. Konnektor neu starten.",
+    "fr": "Canal local sans réponse. Redémarrez le connecteur."
+  },
+  "Неизвестный запрос": {
+    "en": "Unknown request",
+    "de": "Unbekannte Anfrage",
+    "fr": "Requête inconnue"
+  },
+  "Сеть сменилась. Обновите список и заново выберите устройство.": {
+    "en": "Network changed. Refresh and select the device again.",
+    "de": "Netzwerk gewechselt. Liste aktualisieren und Gerät erneut wählen.",
+    "fr": "Réseau modifié. Actualisez la liste et resélectionnez l’appareil."
+  },
+  "Нужен индивидуальный MAC из шести пар шестнадцатеричных цифр.": {
+    "en": "Use a unicast MAC with six hexadecimal pairs.",
+    "de": "Unicast-MAC aus sechs Hexadezimalpaaren erforderlich.",
+    "fr": "Utilisez une MAC individuelle de six paires hexadécimales."
+  },
+  "Выберите IPv4-устройство в подключённой частной сети.": {
+    "en": "Choose an IPv4 device on the connected private network.",
+    "de": "IPv4-Gerät im verbundenen privaten Netzwerk wählen.",
+    "fr": "Sélectionnez un appareil IPv4 du réseau privé connecté."
+  },
+  "Ключ не принят. Проверьте его или создайте новый.": {
+    "en": "Key rejected. Check it or create a new one.",
+    "de": "Schlüssel abgelehnt. Prüfen oder neu erstellen.",
+    "fr": "Clé refusée. Vérifiez-la ou créez-en une autre."
+  },
+  "Нет доступа к модели или операции. Проверьте права проекта.": {
+    "en": "Access denied. Check project permissions.",
+    "de": "Zugriff verweigert. Projektberechtigungen prüfen.",
+    "fr": "Accès refusé. Vérifiez les droits du projet."
+  },
+  "Достигнут лимит запросов или исчерпан баланс API.": {
+    "en": "Rate limit reached or API balance exhausted.",
+    "de": "Anfragelimit erreicht oder API-Guthaben aufgebraucht.",
+    "fr": "Limite de requêtes atteinte ou solde API épuisé."
+  },
+  "Не удалось выполнить запрос.": {
+    "en": "Request failed.",
+    "de": "Anfrage fehlgeschlagen.",
+    "fr": "Échec de la requête."
+  },
+  "Записей": {
+    "en": "Records",
+    "de": "Einträge",
+    "fr": "Entrées"
+  },
+  "с IPv4": {
+    "en": "with IPv4",
+    "de": "mit IPv4",
+    "fr": "avec IPv4"
+  },
+  "с IPv6": {
+    "en": "with IPv6",
+    "de": "mit IPv6",
+    "fr": "avec IPv6"
+  },
+  "с локальным MAC": {
+    "en": "with local MAC",
+    "de": "mit lokaler MAC",
+    "fr": "avec MAC locale"
+  },
+  "проверено ping": {
+    "en": "pinged",
+    "de": "geprüft",
+    "fr": "testés"
+  },
+  "ответили": {
+    "en": "replied",
+    "de": "geantwortet",
+    "fr": "réponses"
+  },
+  "Управление роутерами": {
+    "en": "Manage routers",
+    "de": "Router verwalten",
+    "fr": "Gestion des routeurs"
+  },
+  "Профили": {
+    "en": "Profiles",
+    "de": "Profile",
+    "fr": "Profils"
+  },
+  "Новый профиль": {
+    "en": "New profile",
+    "de": "Neues Profil",
+    "fr": "Nouveau profil"
+  },
+  "Активный профиль": {
+    "en": "Active profile",
+    "de": "Aktives Profil",
+    "fr": "Profil actif"
+  },
+  "Имя профиля": {
+    "en": "Profile name",
+    "de": "Profilname",
+    "fr": "Nom du profil"
+  },
+  "Логин": {
+    "en": "Username",
+    "de": "Benutzername",
+    "fr": "Identifiant"
+  },
+  "Вход": {
+    "en": "Sign-in",
+    "de": "Anmeldung",
+    "fr": "Connexion"
+  },
+  "Ключ SSH": {
+    "en": "SSH key",
+    "de": "SSH-Schlüssel",
+    "fr": "Clé SSH"
+  },
+  "Пароль": {
+    "en": "Password",
+    "de": "Passwort",
+    "fr": "Mot de passe"
+  },
+  "Сохранён в Keychain": {
+    "en": "Saved in Keychain",
+    "de": "Im Schlüsselbund gespeichert",
+    "fr": "Enregistré dans le trousseau"
+  },
+  "Введите пароль": {
+    "en": "Enter password",
+    "de": "Passwort eingeben",
+    "fr": "Entrer le mot de passe"
+  },
+  "Нужны доверенный сертификат HTTPS и доступ ubus к арендам DHCP. Без статических привязок.": {
+    "en": "Requires a trusted HTTPS certificate and ubus read access to DHCP leases. No static reservations.",
+    "de": "Vertrauenswürdiges HTTPS-Zertifikat und ubus-Lesezugriff auf DHCP-Leases erforderlich. Keine statischen Reservierungen.",
+    "fr": "Certificat HTTPS approuvé et accès ubus aux baux DHCP requis. Sans réservations statiques."
+  },
+  "Отключить": {
+    "en": "Disconnect",
+    "de": "Trennen",
+    "fr": "Déconnecter"
+  },
+  "Активировать": {
+    "en": "Activate",
+    "de": "Aktivieren",
+    "fr": "Activer"
+  },
+  "Удалить профиль и пароль из Keychain?": {
+    "en": "Delete this profile and its Keychain password?",
+    "de": "Profil und Passwort im Schlüsselbund löschen?",
+    "fr": "Supprimer le profil et son mot de passe du trousseau ?"
+  },
+  "Не удалось прочитать профили": {
+    "en": "Could not read profiles",
+    "de": "Profile nicht lesbar",
+    "fr": "Lecture des profils impossible"
+  },
+  "Профиль сохранён": {
+    "en": "Profile saved",
+    "de": "Profil gespeichert",
+    "fr": "Profil enregistré"
+  },
+  "Аренд · {0}": {
+    "en": "Leases · {0}",
+    "de": "Leases · {0}",
+    "fr": "Baux · {0}"
+  },
+  "Нужен текущий шлюз локальной сети": {
+    "en": "Select the current LAN gateway",
+    "de": "Aktuelles LAN-Gateway wählen",
+    "fr": "Sélectionnez la passerelle locale actuelle"
+  },
+  "Проверьте логин и пароль": {
+    "en": "Check username and password",
+    "de": "Benutzername und Passwort prüfen",
+    "fr": "Vérifiez l’identifiant et le mot de passe"
+  },
+  "Проверьте HTTPS, сертификат и доступ к ubus": {
+    "en": "Check HTTPS, certificate and ubus access",
+    "de": "HTTPS, Zertifikat und ubus-Zugriff prüfen",
+    "fr": "Vérifiez HTTPS, le certificat et l’accès ubus"
+  },
+  "Нет доступа к файлу аренды DHCP": {
+    "en": "Cannot read DHCP leases",
+    "de": "DHCP-Leases nicht lesbar",
+    "fr": "Baux DHCP inaccessibles"
+  },
+  "Нет доступа к паролю в Связке ключей": {
+    "en": "Keychain password unavailable",
+    "de": "Passwort im Schlüsselbund nicht verfügbar",
+    "fr": "Mot de passe du trousseau indisponible"
+  },
+  "Проверьте имя и адрес профиля": {
+    "en": "Check profile name and address",
+    "de": "Profilname und Adresse prüfen",
+    "fr": "Vérifiez le nom et l’adresse du profil"
+  },
+  "Сохраните профиль, проверьте связь и активируйте его.": {
+    "en": "Save the profile, test the connection and activate it.",
+    "de": "Profil speichern, Verbindung testen und Profil aktivieren.",
+    "fr": "Enregistrez le profil, testez la connexion et activez-le."
+  },
+  "Не удалось открыть браузер.": {
+    "en": "Could not open the browser.",
+    "de": "Der Browser konnte nicht geöffnet werden.",
+    "fr": "Impossible d’ouvrir le navigateur."
+  },
+  "Открыть в браузере": {
+    "en": "Open in browser",
+    "de": "Im Browser öffnen",
+    "fr": "Ouvrir dans le navigateur"
+  },
+  "Не удалось найти Терминал.": {
+    "en": "Terminal not found.",
+    "de": "Terminal nicht gefunden.",
+    "fr": "Terminal introuvable."
+  },
+  "Не удалось открыть Терминал. ": {
+    "en": "Could not open Terminal. ",
+    "de": "Terminal konnte nicht geöffnet werden. ",
+    "fr": "Impossible d’ouvrir Terminal. "
+  },
+  "Подключиться в Терминале": {
+    "en": "Connect in Terminal",
+    "de": "Im Terminal verbinden",
+    "fr": "Se connecter dans Terminal"
+  },
+  "Отключено": {
+    "en": "Disconnected",
+    "de": "Getrennt",
+    "fr": "Déconnecté"
+  }
+}

@@ -143,6 +143,20 @@ check(
     && DeviceTarget.State.classify(ENETUNREACH) == .unavailable,
   "distinguish timeout and routing failure")
 if let peer = DeviceTarget(targetRow, networks: [lan]) {
+  check(peer.terminalURL(for: .remote, result: .open)?.absoluteString == "ssh://192.168.4.70:22", "Terminal uses selected IPv4 and port only")
+  check(DeviceTarget.Service.allCases.filter { $0 != .remote }.allSatisfy {
+    peer.terminalURL(for: $0, result: .open) == nil
+  }, "Terminal only for SSH")
+  check([nil, DeviceTarget.State.timeout, .unavailable, .refused].allSatisfy {
+    peer.terminalURL(for: .remote, result: $0) == nil
+  }, "no Terminal action without an open SSH port")
+  check(peer.browserURL(for: .web, result: .open)?.absoluteString == "http://192.168.4.70:80/", "HTTP click targets selected IP and port")
+  check(peer.browserURL(for: .secureWeb, result: .open)?.absoluteString == "https://192.168.4.70:443/", "HTTPS click preserves TLS")
+  check(peer.browserURL(for: .printer, result: .open)?.absoluteString == "http://192.168.4.70:631/", "IPP web interface uses port 631")
+  check(peer.browserURL(for: .files, result: .open) == nil && peer.browserURL(for: .remote, result: .open) == nil, "no browser for SMB or SSH")
+  check(DeviceTarget.Service.allCases.allSatisfy { service in
+    [nil, DeviceTarget.State.timeout, .unavailable, .refused].allSatisfy { peer.browserURL(for: service, result: $0) == nil }
+  }, "only successful checks allow browser links")
   check(
     peer.finderURL(for: .files, result: .open)?.absoluteString == "smb://192.168.4.70",
     "SMB Finder URL for selected host")
@@ -291,6 +305,10 @@ check(!part.accepts(reply066("rev2",206), size:10), "registry stale revision")
 check(!part.accepts(reply066("rev1",200), size:10), "registry unexpected full response")
 check(!part.accepts(reply066("rev1",206), size:9), "registry truncated range")
 check(!part.accepts(reply066("rev1",206,"bytes 20-29/30"), size:10), "registry wrong range")
+for (fast, wait) in [(true, "350"), (false, "1000")] {
+  let args = lan.pingArguments(for: "192.168.4.9", fast: fast)
+  check(args.suffix(5) == ["-W", wait, "-t", "1", "192.168.4.9"], "ping response window " + wait + " ms")
+}
 let deadline066 = PingDeadline()
 check(deadline066.received(exit: true, status: 0) && !deadline066.received(exit: false, status: 0), "only normal ping exit")
 deadline066.expire()

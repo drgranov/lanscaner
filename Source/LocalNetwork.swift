@@ -70,6 +70,11 @@ struct LocalNetwork: Equatable, Sendable, Identifiable {
     }
     return row.v4.isEmpty ? nil : row
   }
+  func pingArguments(for ip: String, fast: Bool) -> [String] {
+    ["-n", "-q", "-b", interface, "-m", "1", "-c", "1",
+     "-W", fast ? "350" : "1000", "-t", "1", ip]
+  }
+
   // One echo per address on the directly connected home link. No routed targets.
   func check(range: LocalSpan?, limit: Int, fast: Bool, progress: @escaping @MainActor @Sendable (Int, Int, Set<String>) async -> Void)
     async throws
@@ -92,9 +97,7 @@ struct LocalNetwork: Equatable, Sendable, Identifiable {
           let ip = Self.ip(n)
           let p = Process()
           p.executableURL = URL(fileURLWithPath: "/sbin/ping")
-          p.arguments = [
-            "-n", "-q", "-b", interface, "-m", "1", "-c", "1", "-W", "350", "-t", "1", ip,
-          ]
+          p.arguments = pingArguments(for: ip, fast: fast)
           p.standardOutput = FileHandle.nullDevice
           p.standardError = FileHandle.nullDevice
           let deadline = PingDeadline()

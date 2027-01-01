@@ -31,7 +31,8 @@ struct Summary {
       "model": Self.model, "store": false,
       "input":
         "Кратко объясни по-русски сводку таблиц соседей macOS и объявлений Bonjour (без MAC адреса учитываются отдельно). Объясни ограничения кэша, пересечение IPv4 и IPv6 и смысл локального MAC. Не делай выводов о безопасности или доступности. "
-        + text + "\n" + question,
+          .replacingOccurrences(of: "по-русски", with: "на языке " + AppLanguage.current.title)
+        + localizedSummary(text) + "\n" + question,
     ])
     return req
   }
@@ -61,7 +62,7 @@ struct Summary {
       }
       throw NSError(
         domain: "OpenAI", code: code,
-        userInfo: [NSLocalizedDescriptionKey: "OpenAI HTTP \(code). " + reason])
+        userInfo: [NSLocalizedDescriptionKey: "OpenAI HTTP \(code). " + L(reason)])
     }
     return data
   }

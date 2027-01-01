@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 @main
 struct LanscanerApp: App {
+  @StateObject private var routers = RouterStore()
+  @AppStorage(AppLanguage.preference) private var language = AppLanguage.ru
   @AppStorage("localMCP") private var localMCP = false
   init() {
     if CommandLine.arguments.contains("--enable-mcp") {
@@ -10,13 +12,16 @@ struct LanscanerApp: App {
     }
   }
   var body: some Scene {
-    Window("lanscaner", id: "main") { Dashboard() }
+    Window("lanscaner", id: "main") { Dashboard(routers:routers) }
       .defaultSize(width: 1120, height: 650)
       .commands {
         CommandMenu("MCP") {
-          Toggle("Локальный доступ для Codex", isOn: $localMCP)
+          Toggle(L("Локальный доступ для Codex"), isOn: $localMCP).id(language)
         }
       }
+    Window(L("Управление роутерами"), id:"routers") {
+      RouterWindow(store:routers).environment(\.locale,Locale(identifier:language.rawValue)).id(language)
+    }.windowResizability(.contentSize).defaultLaunchBehavior(.suppressed)
   }
 }
 
@@ -26,6 +31,7 @@ struct LanscanerApp: App {
 }
 
 struct Dashboard: View {
+  @AppStorage(AppLanguage.preference) private var language = AppLanguage.ru
   @AppStorage("localMCP") private var localMCP = false
   @State private var showConnector = false
   @AppStorage("mcp.devices") private var shareDevices = true
@@ -62,14 +68,19 @@ struct Dashboard: View {
   @State private var interfaces = LocalNetwork.current()
   @State private var monitor = false
   @StateObject private var history = HistoryStore()
+  @State private var showMap = false
   @State private var showHistory = false
+  @State private var remoteMonitor = false
+  @State private var restoreAuto = false
   @State private var interval = 0
   @State private var monitoredNetwork: LocalNetwork?
   @AppStorage("quickPing") private var quickPing = true
   @AppStorage("parallelism") private var parallelism = 16
   @State private var confirmed = [String: Date]()
   @State private var latest = Set<String>()
-  @AppStorage("openwrt.gateway") private var router = ""
+  @ObservedObject var routers: RouterStore
+  @Environment(\.openWindow) private var openWindow
+  private var router: String { routers.active?.gateway ?? "" }
   @State private var dhcp: DHCPTable?
   @State private var dhcpStatus = "Нет данных"
   @State private var descriptions = [String: SSDP.Label]()
@@ -184,23 +195,38 @@ struct Dashboard: View {
     let peer = selected.flatMap { DeviceTarget($0, networks: interfaces) }
     let wakeLAN = peer?.lan ?? active.flatMap { $0.eligible ? $0 : nil }
     VStack(spacing: 0) {
-      HStack(spacing: 14) {
+      VStack(spacing: 0) {
+      HStack(spacing: 10) {
         Image(systemName: "network").font(.largeTitle).foregroundStyle(Theme.accent)
         VStack(alignment: .leading) {
-          Text("Устройства сети").font(.title2.bold())
+          Text(L("Устройства сети")).font(.title2.bold())
           Menu {
-            Button("Все устройства") { privateOnly = false }
-            Button("Приватные MAC · " + String(scopedRows.filter(\.localMAC).count)) { privateOnly = true }
+            Button(L("Все устройства")) { privateOnly = false }
+            Button(L("Приватные MAC · ") + String(scopedRows.filter(\.localMAC).count)) { privateOnly = true }
           } label: {
-            Text((privateOnly ? "Приватные MAC · " : "В списке ") + String(list.count) + " из " + String(scopedRows.count))
-          }.menuStyle(.borderlessButton).fixedSize().help("Фильтр по локально назначенному MAC")
+            Text((privateOnly ? L("Приватные MAC · ") : L("В списке ")) + String(list.count) + L(" из ") + String(scopedRows.count))
+          }.menuStyle(.borderlessButton).fixedSize().help(L("Фильтр по локально назначенному MAC"))
         }
         Spacer()
+        Menu {
+          ForEach(AppLanguage.allCases, id: \.self) { option in
+            Button {
+              language = option
+            } label: {
+              if language == option { Label(option.title, systemImage: "checkmark") }
+              else { Text(option.title) }
+            }
+          }
+        } label: {
+          Label(language.rawValue.uppercased(), systemImage: "globe")
+        }.fixedSize().help(L("Язык")).accessibilityLabel(L("Язык")).accessibilityIdentifier("languageMenu")
         Picker(
-          "Интерфейс",
+          L("Интерфейс"),
           selection: Binding(
             get: { network },
             set: {
+              // Rebuilding localized picker labels can reselect the same interface.
+              guard network != $0 else { return }
               interval = 0
               dhcp = nil
               dhcpStatus = "Обновите список"
@@ -209,14 +235,14 @@ struct Dashboard: View {
               configured = nil
             })
         ) {
-          Text("Локальная сеть").tag("auto")
-          Text("Все интерфейсы").tag("")
+          Text(L("Локальная сеть")).tag("auto")
+          Text(L("Все интерфейсы")).tag("")
           ForEach(
             Set(sources + devices.map { $0.network } + interfaces.map { $0.interface }).sorted(), id: \.self
           ) { Text($0).tag($0) }
         }.labelsHidden().frame(width: 165).disabled(loading)
-        TextField("Поиск по всем полям", text: $search).textFieldStyle(.roundedBorder).frame(
-          width: 200
+        TextField(L("Поиск по всем полям"), text: $search).textFieldStyle(.roundedBorder).frame(
+          minWidth: 100, idealWidth: 180, maxWidth: 220
         ).focused($finding)
         Button {
           report = Summary(list)
@@ -224,27 +250,33 @@ struct Dashboard: View {
         } label: {
           Label("OpenAI API", systemImage: "sparkles")
         }.keyboardShortcut("i", modifiers: [.command, .shift])
-          .help("Проверить ключ или отправить сводку в OpenAI")
+          .help(L("Проверить ключ или отправить сводку в OpenAI"))
         if loading {
-          Button("Остановить") { interval = 0; job?.cancel() }
+          Button(L("Остановить"), systemImage:"stop.fill") { interval = 0; job?.cancel() }.buttonStyle(.glassProminent).tint(.red)
         } else {
-          Button("Обновить") { refresh() }.keyboardShortcut("r")
-          Button("Сканировать") { refresh(scan: true) }.buttonStyle(.borderedProminent)
+          Button(L("Обновить"), systemImage: "arrow.clockwise") { refresh() }.keyboardShortcut("r")
+          Button(L("Сканировать"), systemImage: "wave.3.right.circle.fill") { refresh(scan: true) }.glassAction()
             .disabled(active?.eligible != true).help(
-              "Разовая проверка текущей частной сети до 254 адресов")
+              L("Разовая проверка текущей частной сети до 254 адресов"))
         }
-      }.padding()
-      HStack {
+      }.glassControls().padding(.horizontal,16).padding(.vertical,13)
+      HStack(spacing: 6) {
+        Picker(L("Вид сети"), selection: $showMap) {
+          Text(L("Таблица")).tag(false)
+          Text(L("Карта")).tag(true)
+        }.pickerStyle(.segmented).labelsHidden().fixedSize().help(L("Таблица или карта · ⌘2"))
+        Button(L("Переключить вид")) { showMap.toggle() }
+          .keyboardShortcut("2").hidden().frame(width: 0)
         Button {
           interfaces = LocalNetwork.current()
           config = !interfaces.isEmpty
         } label: {
-          Label("Диапазон", systemImage: "gearshape")
+          Label(L("Диапазон"), systemImage: "gearshape")
         }.disabled(loading || interfaces.isEmpty).keyboardShortcut(",")
-        Text(scopeLabel).monospacedDigit().lineLimit(1).help(scopeLabel)
-        Button("Имя", systemImage: "pencil") { editing = true }.disabled(
+        Text(L(scopeLabel)).monospacedDigit().lineLimit(1).help(L(scopeLabel))
+        Button(L("Имя"), systemImage: "pencil") { editing = true }.disabled(
           !list.contains { $0.id == selection && !$0.mac.isEmpty })
-        Button("Очистить", systemImage: "trash") {
+        Button(L("Очистить"), systemImage: "trash") {
           generation = UUID()
           operation = "none"
           outcome = "idle"
@@ -265,117 +297,104 @@ struct Dashboard: View {
           interval = 0
           status = "Результаты очищены"
         }.disabled(loading).keyboardShortcut("k")
-        Menu {
-          Text("OpenWrt · DHCP")
-          if !router.isEmpty {
-            Text(router)
-            Text(dhcpStatus)
-            if let dhcp {
-              Text("Аренд · \(dhcp.leases)    Привязок · \(dhcp.reservations)")
-              Text("Имена в текущем списке · \(list.filter { !$0.dhcp.isEmpty }.count)")
-            }
-            Button("Обновить список и DHCP") { refresh() }.disabled(loading)
-            Button("Отключить OpenWrt") { router = ""; dhcp = nil }.disabled(loading)
-          } else {
-            Button("Подключить текущий шлюз по SSH") {
-              guard let active else { return }
-              let gateway = NetworkDetails(active).gateway
-              guard active.contains(gateway) else { status = "Нет локального шлюза"; return }
-              router = gateway
-              refresh()
-            }.disabled(loading || active?.eligible != true)
-          }
-        } label: {
-          Label("DHCP", systemImage: router.isEmpty ? "wifi.router" : dhcp == nil ? "wifi.router" : "checkmark.circle")
-        }.fixedSize().help(router.isEmpty ? "Подключить OpenWrt" : dhcpStatus)
+        routerMenu(list)
         Button {
           showRegistry = true
           registry.refresh()
         } label: {
           ViewThatFits(in: .horizontal) {
-            Label("Обновить базу устройств", systemImage: "arrow.down.circle").fixedSize()
-            Label("Базы", systemImage: "arrow.down.circle").fixedSize()
+            Label(L("Обновить базу устройств"), systemImage: "arrow.down.circle").fixedSize()
+            Label(L("Базы"), systemImage: "arrow.down.circle").fixedSize()
             Image(systemName: "arrow.down.circle")
           }
-        }.help("Обновить базу устройств").accessibilityLabel("Обновить базу устройств")
+        }.help(L("Обновить базу устройств")).accessibilityLabel(L("Обновить базу устройств"))
         Button { showHome = true } label: {
-          Label("Умный дом", systemImage: "house")
-        }.labelStyle(.iconOnly).help("Умный дом")
-        Menu("Столбцы") {
-          Button(expanded ? "Только основные" : "Все столбцы") { expanded.toggle() }
-          Button("Восстановить столбцы") {
+          Label(L("Умный дом"), systemImage: "house")
+        }.labelStyle(.iconOnly).help(L("Умный дом"))
+        Menu {
+          Button(expanded ? L("Только основные") : L("Все столбцы")) { expanded.toggle() }
+          Button(L("Восстановить столбцы")) {
             layout = .init()
             expanded = true
           }
           Divider()
-          Text("Щелчок — сортировка")
-          Text("Перетаскивание — порядок")
-        }.fixedSize()
+          Text(L("Щелчок — сортировка"))
+          Text(L("Перетаскивание — порядок"))
+        } label: {
+          Label(L("Столбцы"), systemImage: "rectangle.split.3x1")
+        }.labelStyle(.iconOnly).fixedSize().disabled(showMap).help(L("Столбцы"))
         Spacer()
-        Button(interval == 0 ? "История" : "История · \(interval) мин", systemImage: "clock.arrow.circlepath") {
+        Button(interval == 0 ? L("История") : L("История · {0} мин", interval), systemImage: "clock.arrow.circlepath") {
           showHistory = true
-        }.fixedSize().help("История, сравнение и мониторинг доступности")
-        Toggle("Авто · 30 с", isOn: $monitor).toggleStyle(.switch).controlSize(.small)
-          .disabled(interval > 0).help("Обновлять кэш и Bonjour без повторной проверки ping")
+        }.fixedSize().help(L("История, сравнение и мониторинг доступности"))
+        Toggle(L("Авто · 30 с"), isOn: $monitor).toggleStyle(.switch).controlSize(.small)
+          .disabled(interval > 0).help(L("Обновлять кэш и Bonjour без повторной проверки ping"))
         Button {
           showDetail.toggle()
         } label: {
           Image(systemName: "sidebar.right")
-        }.keyboardShortcut("d").help("Карточка устройства")
-        Button("Поиск") { finding = true }.keyboardShortcut("f").hidden().frame(width: 0)
-      }.font(.callout).foregroundStyle(.secondary).padding(.horizontal).padding(.bottom, 10)
+        }.keyboardShortcut("d").help(L("Карточка устройства"))
+        Button(L("Поиск")) { finding = true }.keyboardShortcut("f").hidden().frame(width: 0)
+      }.glassControls().controlSize(.small).font(.callout).padding(.horizontal,16).padding(.bottom,12)
+      }.background(ToolbarSurface())
       Divider()
       if !history.notice.isEmpty || !history.problem.isEmpty {
         HStack {
           Label(history.problem.isEmpty ? history.notice : history.problem, systemImage: "bell.fill")
             .lineLimit(1).foregroundStyle(Theme.accent)
           Spacer()
-          Button("История сети") { showHistory = true }
+          Button(L("История сети")) { showHistory = true }
           if history.problem.isEmpty {
             Button { history.notice = "" } label: { Image(systemName: "xmark") }.buttonStyle(.plain)
           }
         }.padding(.horizontal).padding(.vertical, 7)
       }
       HStack(spacing: 0) {
+        if showMap {
+          NetworkMap(devices: list, scope: scopeLabel, directory: history.directory,
+                     selection: $selection, details: $showDetail).id(scopeLabel + "/" + String(history.layoutRevision) + language.rawValue)
+        } else {
         Table(list, selection: $selection, sortOrder: $sort, columnCustomization: $layout) {
           TableColumn("IPv4", value: \.v4) { d in
             AddressCell(value: d.v4.isEmpty ? d.v6 : d.v4, kind: d.v4.isEmpty ? "IPv6" : "IPv4")
           }.width(min: 150, ideal: 160).customizationID("ipv4")
-          TableColumn("Имя", value: \.nameForTable) { d in
+          TableColumn(L("Имя"), value: \.nameForTable) { d in
             HStack(spacing: 5) {
               ConfidenceBadge(device: d)
               Text(d.nameForTable.isEmpty ? "—" : d.nameForTable).fontWeight(.medium)
-              .help(d.displayName.isEmpty ? (d.pastName.isEmpty ? "Имя не определено" : "Из истории · " + d.pastName) : d.identification.origin + " · " + d.displayName)
+              .help(d.displayName.isEmpty ? (d.pastName.isEmpty ? L("Имя не определено") : L("Из истории · ") + d.pastName) : translatedLabels(d.identification.origin) + " · " + d.displayName)
             }
           }.width(min: 150, ideal: 185).customizationID("name")
           TableColumn("MAC", value: \.mac) { d in
             HStack(spacing: 4) {
               if d.localMAC {
                 Image(systemName: "lock.fill").foregroundStyle(Theme.accent)
-                  .help("Локально назначенный MAC. Возможен частный адрес Wi-Fi.").accessibilityLabel("Локальный MAC")
+                  .help(L("Локально назначенный MAC. Возможен частный адрес Wi-Fi.")).accessibilityLabel(L("Локальный MAC"))
               }
               AddressCell(value: d.mac, kind: "MAC")
             }
           }.width(min: 192, ideal: 210).customizationID("mac")
-          TableColumn("Производитель", value: \.vendor).width(min: 190, ideal: 230).customizationID(
+          TableColumn(L("Производитель"), value: \.vendor) { d in
+            Text(d.vendor == "Без MAC" ? L("Без MAC") : d.vendor).lineLimit(1)
+          }.width(min: 190, ideal: 230).customizationID(
             "vendor")
           TableColumn("Ping", value: \.pingRank) { d in
             let ok = d.isThisMac || latest.contains(d.id)
             let ping =
               ok
-              ? (d.isThisMac ? "Этот Mac" : "Ответил")
-              : checked.contains(d.id) ? "Нет ответа" : "Не проверялся"
+              ? (d.isThisMac ? L("Этот Mac") : L("Ответил"))
+              : checked.contains(d.id) ? L("Нет ответа") : L("Не проверялся")
             Circle().fill(ok ? Theme.success : checked.contains(d.id) ? Theme.warning : Theme.inactive)
               .frame(width: 10, height: 10).frame(maxWidth: .infinity).accessibilityLabel(ping)
               .help(ping)
           }.width(58).customizationID("ping")
           TableColumnForEach(moreColumns) { column in
-            TableColumn(column.id, value: column.path) { d in
+            TableColumn(L(column.id), value: column.path) { d in
               if column.path == \Device.v6 {
                 AddressCell(value: d.v6, kind: "IPv6")
               } else {
-                Text(d[keyPath: column.path]).lineLimit(1).help(
-                  column.id == "TCP-порты" ? "Объявлены через Bonjour" : d[keyPath: column.path])
+                Text(column.path == \Device.source ? translatedLabels(d.source) : d[keyPath: column.path]).lineLimit(1).help(
+                  column.path == \Device.ports ? L("Объявлены через Bonjour") : d[keyPath: column.path])
               }
             }.width(min: column.width, ideal: column.width + 20).customizationID(
               "extra." + column.id)
@@ -386,18 +405,18 @@ struct Dashboard: View {
         .contextMenu(forSelectionType: String.self) { ids in
           if let id = ids.first, let row = list.first(where: { $0.id == id }) {
             if !row.isThisMac && !row.mac.isEmpty {
-              Button("Привязка и история MAC…") { linking = row }
+              Button(L("Привязка и история MAC…")) { linking = row }
             }
             if let target = DeviceTarget(row, networks: interfaces) {
               Button("Wake-on-LAN") { openWake(target.lan, row) }
-              Button("Проверить TCP-порты") { openPorts(target, row) }
+              Button(L("Проверить TCP-порты")) { openPorts(target, row) }
               Divider()
             }
-            Button("Изменить имя") {
+            Button(L("Изменить имя")) {
               selection = id
               editing = true
             }.disabled(row.mac.isEmpty)
-            Button("Скопировать адрес") {
+            Button(L("Скопировать адрес")) {
               NSPasteboard.general.clearContents()
               NSPasteboard.general.setString(row.addresses.joined(separator: " "), forType: .string)
             }
@@ -406,14 +425,16 @@ struct Dashboard: View {
           selection = ids.first
           showDetail = true
         }
+        .id(language)
         .overlay {
           if list.isEmpty {
             ContentUnavailableView(
-              loading ? "Обновление…" : "Нет записей", systemImage: "network",
+              loading ? L("Обновление…") : L("Нет записей"), systemImage: "network",
               description: Text(
                 devices.isEmpty && bonjour.names.isEmpty
-                  ? "Таблицы соседей пусты или недоступны." : "Измените фильтр поиска."))
+                  ? L("Таблицы соседей пусты или недоступны.") : L("Измените фильтр поиска.")))
           }
+        }
         }
         if showDetail {
           Divider()
@@ -422,8 +443,8 @@ struct Dashboard: View {
               detail(device)
             } else {
               ContentUnavailableView(
-                "Выберите устройство", systemImage: "desktopcomputer",
-                description: Text("Адреса, имена Bonjour и заметки"))
+                L("Выберите устройство"), systemImage: "desktopcomputer",
+                description: Text(L("Адреса, имена Bonjour и заметки")))
             }
           }.frame(width: 270).background(Theme.panel)
         }
@@ -431,36 +452,48 @@ struct Dashboard: View {
       Divider()
       HStack {
         if loading { ProgressView().controlSize(.small) }
-        Text(status).lineLimit(2)
+        Text(localizedStatus(status)).lineLimit(2)
         Button { showConnector = true } label: {
-          MCPBadge(bridge: bridge, enabled: localMCP)
+          MCPBadge(bridge: bridge, enabled: localMCP).id(language)
         }
-        .fixedSize().help("Состояние и настройки локального коннектора")
-        .accessibilityLabel("Настройки MCP")
+        .fixedSize().help(L("Состояние и настройки локального коннектора"))
+        .accessibilityLabel(L("Настройки MCP"))
         .sheet(isPresented: $showConnector) {
           MCPSettings(bridge: bridge, enabled: $localMCP, devices: $shareDevices,
             panels: $allowPanels, inventory: $allowInventory, restart: updateBridge)
         }
-        if bonjour.failed { Text("Bonjour недоступен").foregroundStyle(Theme.warning) }
+        if bonjour.failed { Text(L("Bonjour недоступен")).foregroundStyle(Theme.warning) }
         Spacer()
         if !ReferenceLabel.all.isEmpty {
-          Toggle("Справочник LanScan", isOn: $useReference).help(
-            "Дополнять пустые поля модели и SMB по MAC из локального снимка LanScan")
+          Toggle(L("Справочник LanScan"), isOn: $useReference).help(
+            L("Дополнять пустые поля модели и SMB по MAC из локального снимка LanScan"))
         }
         Button("Wake-on-LAN", systemImage: "power") {
           if let wakeLAN { openWake(wakeLAN, peer == nil ? nil : selected) }
-        }.disabled(wakeLAN == nil).help("Разбудить по MAC в текущей сети")
-        Button("Порты", systemImage: "cable.connector") {
+        }.disabled(wakeLAN == nil).help(L("Разбудить по MAC в текущей сети"))
+        Button(L("Порты"), systemImage: "cable.connector") {
           if let peer, let selected { openPorts(peer, selected) }
-        }.disabled(peer == nil).help("Выберите другое устройство в локальной сети для проверки TCP")
-        Button("Экспорт CSV") { export(list) }.disabled(list.isEmpty)
+        }.disabled(peer == nil).help(L("Выберите другое устройство в локальной сети для проверки TCP"))
+        Button(L("Экспорт CSV"), systemImage:"square.and.arrow.up") { export(list) }.disabled(list.isEmpty)
 
-      }.padding(12)
+      }.glassControls().padding(12).background(ToolbarSurface())
     }.background(Theme.chrome).frame(minWidth: 1070, minHeight: 490)
+      .environment(\.locale, Locale(identifier: language.rawValue))
       .sheet(isPresented: $showHistory) {
         HistoryPanel(history: history, interval: $interval, eligible: active?.eligible == true)
       }
+      .onChange(of: routers.active) {
+        dhcp = nil
+        dhcpStatus = router.isEmpty ? "Нет данных" : "Обновите список"
+        if !loading && !router.isEmpty { refresh() }
+      }
+      .onChange(of: allowInventory) { if !allowInventory && remoteMonitor { interval = 0 } }
       .onChange(of: interval) {
+        if interval == 0 && remoteMonitor {
+          if restoreAuto { monitor = true }
+          remoteMonitor = false
+          restoreAuto = false
+        }
         monitoredNetwork = interval > 0 ? active : nil
         if interval > 0 {
           monitor = false
@@ -487,7 +520,7 @@ struct Dashboard: View {
           if !loading { refresh() }
         }
       }
-      .onChange(of: localMCP) { updateBridge() }
+      .onChange(of: localMCP) { if !localMCP && remoteMonitor { interval = 0 }; updateBridge() }
       .onDisappear {
         interval = 0
         bridge.stop()
@@ -515,9 +548,9 @@ struct Dashboard: View {
       .sheet(isPresented: $editing) {
         if let id = selection {
           VStack(alignment: .leading, spacing: 16) {
-            Text("Имя устройства").font(.headline)
-            TextField("Имя", text: binding(id, "alias"))
-            Button("Готово") { editing = false }.keyboardShortcut(.defaultAction)
+            Text(L("Имя устройства")).font(.headline)
+            TextField(L("Имя"), text: binding(id, "alias"))
+            Button(L("Готово")) { editing = false }.glassAction().keyboardShortcut(.defaultAction)
           }.padding(24).frame(width: 360).background(Theme.panel)
         }
       }
@@ -533,6 +566,38 @@ struct Dashboard: View {
         refresh()
       }
   }
+  private func routerMenu(_ list: [Device]) -> some View {
+    let state = router.isEmpty ? routers.inactiveStatus : dhcp == nil ? L("Настроено") : L("Подключено")
+    return Menu {
+      Button(L("Управление роутерами") + "…") { openWindow(id:"routers") }
+      Divider()
+      Text("OpenWrt · " + state)
+      if let profile = routers.active {
+        Text(profile.name + " · " + profile.gateway)
+        Text(localizedStatus(dhcpStatus))
+        if let dhcp {
+          Text(profile.usePassword ? L("Аренд · {0}",dhcp.leases) : L("Аренд · {0}    Привязок · {1}",dhcp.leases,dhcp.reservations))
+          Text(L("Имена в текущем списке · {0}", list.filter { !$0.dhcp.isEmpty }.count))
+        }
+        Button(L("Обновить список и DHCP")) { refresh() }.disabled(loading)
+        Button(L("Отключить OpenWrt")) { routers.select(nil) }.disabled(loading)
+      }
+      Divider()
+      plannedRouter("Keenetic", L("Список клиентов и имена устройств"))
+      plannedRouter("ASUS", L("Клиенты и привязка к узлам AiMesh"))
+      plannedRouter("TP-Link · Deco", L("Клиенты и узлы Deco на совместимых моделях"))
+    } label: {
+      Label(L("Роутеры"), systemImage: dhcp == nil ? "wifi.router" : "checkmark.circle")
+    }.fixedSize().accessibilityIdentifier("routerMenu").help("OpenWrt · " + state + (router.isEmpty ? "" : " · " + localizedStatus(dhcpStatus)))
+  }
+
+  private func plannedRouter(_ brand: String, _ description: String) -> some View {
+    Menu(brand + " · " + L("В планах")) {
+      Text(description)
+      Text(L("Адаптер пока не подключён. Данные не запрашиваются."))
+    }
+  }
+
   func binding(_ id: String, _ key: String) -> Binding<String> {
     Binding(
       get: { edits[id]?[key] ?? "" },
@@ -543,21 +608,21 @@ struct Dashboard: View {
   }
   private func importHome() {
     let panel = NSOpenPanel()
-    panel.title = "Выберите JSON или core.device_registry"
+    panel.title = L("Выберите JSON или core.device_registry")
     panel.showsHiddenFiles = true
     guard panel.runModal() == .OK, let url = panel.url else { return }
     do {
       let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
       guard info.isRegularFile == true, let size = info.fileSize, size <= 8_388_608 else {
-        importMessage = "Выберите файл размером до 8 МБ."
+        importMessage = L("Выберите файл размером до 8 МБ.")
         return
       }
       let result = try HomeCatalog(data: Data(contentsOf: url))
       catalogData = try JSONEncoder().encode(result.entries)
       catalog = result.entries
-      importMessage = "Справочник обновлён"
+      importMessage = L("Справочник обновлён")
     } catch {
-      importMessage = "Нет однозначных пар MAC и имени или файл недоступен. Справочник сохранён без изменений."
+      importMessage = L("Нет однозначных пар MAC и имени или файл недоступен. Справочник сохранён без изменений.")
     }
   }
 
@@ -565,26 +630,26 @@ struct Dashboard: View {
     let matches = devices.filter { !$0.homeName.isEmpty }
     let hints = devices.filter { $0.homeName.isEmpty && !$0.homeHint.isEmpty }
     return VStack(alignment: .leading, spacing: 14) {
-      Label("Умный дом", systemImage: "house").font(.title2.bold())
-      Text("В справочнике · \(catalog.count)    Совпало по MAC · \(matches.count)    Подсказки · \(hints.count)")
+      Label(L("Умный дом"), systemImage: "house").font(.title2.bold())
+      Text(L("В справочнике · {0}    Совпало по MAC · {1}    Подсказки · {2}", catalog.count, matches.count, hints.count))
       List(matches + hints) { d in
         HStack {
           Text(d.v4).monospaced().frame(width: 140, alignment: .leading)
           VStack(alignment: .leading) {
-            Text(d.homeName.isEmpty ? d.homeHint : d.homeName + " · MAC")
+            Text(d.homeName.isEmpty ? translatedLabels(d.homeHint) : d.homeName + " · MAC")
             Text(d.mac + "  " + d.displayName).font(.caption).foregroundStyle(.secondary)
           }
           Spacer()
-          Button("Показать") { privateOnly = false; search = d.mac.isEmpty ? d.v4 : d.mac; selection = d.id; showHome = false }
+          Button(L("Показать")) { privateOnly = false; search = d.mac.isEmpty ? d.v4 : d.mac; selection = d.id; showHome = false }
         }
       }.textSelection(.enabled)
-      Text("Импорт заменяет справочник. Выберите core.device_registry из Home Assistant или JSON с полями mac и name. Совпавшие имена доступны через MCP при разрешённом чтении. Подсказки по модели и сетевым именам требуют проверки.").font(.caption).foregroundStyle(.secondary)
+      Text(L("Импорт заменяет справочник. Выберите core.device_registry из Home Assistant или JSON с полями mac и name. Совпавшие имена доступны через MCP при разрешённом чтении. Подсказки по модели и сетевым именам требуют проверки.")).font(.caption).foregroundStyle(.secondary)
       if !importMessage.isEmpty { Text(importMessage).font(.caption) }
       HStack {
-        Button("Импортировать…") { importHome() }
-        Button("Очистить справочник") { catalog = [:]; catalogData = Data(); importMessage = "" }.disabled(catalog.isEmpty)
+        Button(L("Импортировать…")) { importHome() }
+        Button(L("Очистить справочник")) { catalog = [:]; catalogData = Data(); importMessage = "" }.disabled(catalog.isEmpty)
         Spacer()
-        Button("Готово") { showHome = false }.keyboardShortcut(.defaultAction)
+        Button(L("Готово")) { showHome = false }.glassAction().keyboardShortcut(.defaultAction)
       }
     }.padding(22).frame(width: 650, height: 430)
   }
@@ -593,63 +658,63 @@ struct Dashboard: View {
     VStack(alignment: .leading, spacing: 14) {
       Image(systemName: "externaldrive.connected.to.line.below").font(.largeTitle).foregroundStyle(
         Theme.accent)
-      if !d.homeName.isEmpty { Text("Умный дом · MAC · " + d.homeName) }
-      if !d.homeHint.isEmpty { Text("Подсказка · " + d.homeHint) }
-      Text(d.title).font(.title3.bold())
-      HStack { ConfidenceBadge(device: d); Text(d.confidenceTitle) }
-      if !d.appleHint.isEmpty { Text("Подсказка · " + d.appleHint).font(.caption) }
+      if !d.homeName.isEmpty { Text(L("Умный дом · MAC · ") + d.homeName) }
+      if !d.homeHint.isEmpty { Text(L("Подсказка · ") + translatedLabels(d.homeHint)) }
+      Text(d.displayName.isEmpty && d.vendor == "Без MAC" ? L("Без MAC") : d.title).font(.title3.bold())
+      HStack { ConfidenceBadge(device: d).id(language); Text(translatedLabels(d.confidenceTitle)) }
+      if !d.appleHint.isEmpty { Text(L("Подсказка · ") + translatedLabels(d.appleHint)).font(.caption) }
       if !d.mac.isEmpty && !d.isThisMac {
         if d.linkedCount > 0 { Text(d.linkedName + " · MAC: " + String(d.linkedCount)) }
-        Button("Привязка и история MAC…") { linking = d }
+        Button(L("Привязка и история MAC…")) { linking = d }
       }
       if let p = history.archive.profiles?[scopeLabel]?[d.mac] {
         VStack(alignment: .leading) {
-          Text("В истории с " + p.first.formatted(date: .abbreviated, time: .omitted))
-          Text("Наблюдений · \(p.observations)    Ответов · \(p.replies)")
-          if !p.name.isEmpty { Text("Последнее имя · " + p.name + " " + p.origin) }
-          if !p.model.isEmpty { Text("Последняя модель · " + p.model) }
+          Text(L("В истории с ") + p.first.formatted(date: .abbreviated, time: .omitted))
+          Text(L("Наблюдений · {0}    Ответов · {1}", p.observations, p.replies))
+          if !p.name.isEmpty { Text(L("Последнее имя · ") + p.name + " " + translatedLabels(p.origin)) }
+          if !p.model.isEmpty { Text(L("Последняя модель · ") + p.model) }
         }.font(.caption).foregroundStyle(.secondary)
       }
-      if !d.identification.origin.isEmpty { Text("Источник имени · " + d.identification.origin).foregroundStyle(.secondary).font(.caption) }
+      if !d.identification.origin.isEmpty { Text(L("Источник имени · ") + translatedLabels(d.identification.origin)).foregroundStyle(.secondary).font(.caption) }
       if !d.dhcp.isEmpty { Text(d.dhcpSource + " · " + d.dhcp) }
       if !d.ssdp.isEmpty { Text("SSDP · " + d.ssdp) }
       if !d.netbios.isEmpty { Text("NetBIOS · " + d.netbios) }
       if !d.smbService.isEmpty { Text("SMB · Bonjour · " + d.smbService) }
-      if !d.source.isEmpty { Text(d.source).foregroundStyle(.secondary).font(.caption) }
-      if !d.ports.isEmpty { Text("TCP через Bonjour · " + d.ports) }
-      if !d.vendor.isEmpty { Text(d.vendor).foregroundStyle(.secondary) }
-      if d.localMAC { Text("Локально назначенный MAC").font(.caption) }
+      if !d.source.isEmpty { Text(translatedLabels(d.source)).foregroundStyle(.secondary).font(.caption) }
+      if !d.ports.isEmpty { Text(L("TCP через Bonjour · ") + d.ports) }
+      if !d.vendor.isEmpty { Text(d.vendor == "Без MAC" ? L("Без MAC") : d.vendor).foregroundStyle(.secondary) }
+      if d.localMAC { Text(L("Локально назначенный MAC")).font(.caption) }
       if d.displayName.isEmpty {
         if let dhcp {
           switch dhcp.status(for: d) {
-          case "leasedWithoutName": Text("DHCP · аренда без имени")
-          case "reservedWithoutName": Text("DHCP · привязка без имени")
-          case "noMatch": Text("DHCP · нет совпадения MAC и IP")
+          case "leasedWithoutName": Text(L("DHCP · аренда без имени"))
+          case "reservedWithoutName": Text(L("DHCP · привязка без имени"))
+          case "noMatch": Text(L("DHCP · нет совпадения MAC и IP"))
           default: EmptyView()
           }
         }
         if d.localMAC {
-          Text("Сверьте MAC с адресом Wi-Fi в настройках устройства для этой сети.")
+          Text(L("Сверьте MAC с адресом Wi-Fi в настройках устройства для этой сети."))
             .font(.caption).foregroundStyle(.secondary)
         }
       }
-      if !d.model.isEmpty { Text("Модель · " + d.model) }
+      if !d.model.isEmpty { Text(L("Модель · ") + d.model) }
       if !d.mdns.isEmpty { Text("mDNS · " + d.mdns) }
       if d.netbios.isEmpty && d.smbService.isEmpty && !d.smb.name.isEmpty { Text("SMB · " + d.smb.name) }
-      if !d.smb.group.isEmpty { Text("Группа · " + d.smb.group) }
-      if !d.dns.isEmpty { Text(d.isThisMac ? "Этот Mac" : "DNS · " + d.dns) }
+      if !d.smb.group.isEmpty { Text(L("Группа · ") + d.smb.group) }
+      if !d.dns.isEmpty { Text(d.isThisMac ? L("Этот Mac") : "DNS · " + d.dns) }
       if let seen = d.confirmed {
-        Text("Ответ на ping · " + seen.formatted(date: .abbreviated, time: .standard)).font(
+        Text(L("Ответ на ping · ") + seen.formatted(date: .abbreviated, time: .standard)).font(
           .caption)
       }
       if let target = DeviceTarget(d, networks: interfaces) {
         HStack {
           Button("Wake-on-LAN") { openWake(target.lan, d) }
-          Button("Порты") { openPorts(target, d) }
+          Button(L("Порты")) { openPorts(target, d) }
         }
       }
       if !d.v4.isEmpty {
-        Button("Открыть SMB в Finder") {
+        Button(L("Открыть SMB в Finder")) {
           if let url = URL(string: "smb://" + d.v4) { NSWorkspace.shared.open(url) }
         }
       }
@@ -663,20 +728,20 @@ struct Dashboard: View {
             NSPasteboard.general.setString(address, forType: .string)
           } label: {
             Image(systemName: "doc.on.doc")
-          }.help("Скопировать адрес")
+          }.help(L("Скопировать адрес"))
         }
       }
       if !d.names.isEmpty { Text("Bonjour · " + d.names.joined(separator: ", ")) }
       Divider()
       if !d.mac.isEmpty {
-        TextField("Своё имя", text: binding(d.id, "alias"))
-        TextField("Ссылка HTTP или HTTPS", text: binding(d.id, "link"))
-        if let url = d.webURL { Link("Открыть ссылку", destination: url) }
-        TextField("Заметка", text: binding(d.id, "note"), axis: .vertical).lineLimit(3...7)
+        TextField(L("Своё имя"), text: binding(d.id, "alias"))
+        TextField(L("Ссылка HTTP или HTTPS"), text: binding(d.id, "link"))
+        if let url = d.webURL { Link(L("Открыть ссылку"), destination: url) }
+        TextField(L("Заметка"), text: binding(d.id, "note"), axis: .vertical).lineLimit(3...7)
       } else {
-        Text("У адреса Bonjour нет MAC. Сохранение имени отключено.").font(.caption)
+        Text(L("У адреса Bonjour нет MAC. Сохранение имени отключено.")).font(.caption)
       }
-      Text("Запись в кэше не подтверждает, что устройство сейчас в сети.").font(.caption)
+      Text(L("Запись в кэше не подтверждает, что устройство сейчас в сети.")).font(.caption)
         .foregroundStyle(.secondary)
     }.textFieldStyle(.roundedBorder).padding().id(d.id)
   }
@@ -750,18 +815,23 @@ struct Dashboard: View {
     status = scan ? "Проверка локальной сети…" : "Обновление кэша и поиск Bonjour…"
     dhcp = nil
     var routerTask: Task<DHCPTable, Error>?
+    let currentProfile = routers.active
     let gateway = router
-    if !gateway.isEmpty, let target, target.eligible, NetworkDetails(target).gateway == gateway {
+    if let currentProfile, let target, target.eligible, NetworkDetails(target).gateway == gateway {
       dhcpStatus = "Чтение таблицы аренд…"
       routerTask = Task.detached(priority: .utility) {
-        try DHCPTable.read(network: target, gateway: gateway)
+        try await currentProfile.read(on:target)
       }
-    } else { dhcpStatus = "Выбран другой шлюз или интерфейс" }
+    } else { dhcpStatus = currentProfile == nil ? "Нет данных" : "Выбран другой шлюз или интерфейс" }
     bonjour.start()
     job = Task {
       defer {
         loading = false
         bonjour.stop()
+        // An activation in the separate router window can arrive during a refresh.
+        if generation == token && routers.active != currentProfile && routers.active != nil {
+          refresh()
+        }
       }
       do {
         let initial = try await Task.detached { try Inventory.snapshot() }.value
@@ -803,7 +873,7 @@ struct Dashboard: View {
         if let routerTask, let target {
           let value = await routerTask.result
           try Task.checkCancellation()
-          if generation == token && router == gateway && LocalNetwork.current().contains(target)
+          if generation == token && routers.active == currentProfile && router == gateway && LocalNetwork.current().contains(target)
               && NetworkDetails(target).gateway == gateway {
             switch value {
             case .success(let table):
@@ -909,7 +979,7 @@ struct AssistantPanel: View {
         if check {
           try await Summary.verify(key: secret, session: session)
           checked = true
-          result = "Модель доступна. Проверка не расходует токены генерации."
+          result = L("Модель доступна. Проверка не расходует токены генерации.")
         } else {
           result = try await report.send(key: secret, question: question, session: session)
           checked = true
@@ -929,29 +999,29 @@ struct AssistantPanel: View {
       }
       HStack {
         Circle().fill(checked ? Theme.success : Color.secondary).frame(width: 8, height: 8)
-        Text(checked ? "Доступ подтверждён" : token.isEmpty ? "Нужен ключ API" : "Ключ не проверен")
+        Text(checked ? L("Доступ подтверждён") : token.isEmpty ? L("Нужен ключ API") : L("Ключ не проверен"))
         Spacer()
-        Link("Получить ключ", destination: URL(string: "https://platform.openai.com/api-keys")!)
+        Link(L("Получить ключ"), destination: URL(string: "https://platform.openai.com/api-keys")!)
       }
       HStack {
-        SecureField("Ключ OpenAI API", text: $key).textFieldStyle(.roundedBorder)
+        SecureField(L("Ключ OpenAI API"), text: $key).textFieldStyle(.roundedBorder)
           .onChange(of: key) {
             checked = false
             result = ""
           }
-        Button("Забыть") { key = "" }.disabled(token.isEmpty)
-        Button("Проверить ключ") { run(check: true) }.disabled(token.isEmpty)
+        Button(L("Забыть")) { key = "" }.disabled(token.isEmpty)
+        Button(L("Проверить ключ")) { run(check: true) }.disabled(token.isEmpty)
       }.disabled(busy)
       Text(
-        "Ключ хранится в памяти до закрытия окна приложения. Проверка запрашивает сведения о модели без отправки сводки."
+        L("Ключ хранится в памяти до закрытия окна приложения. Проверка запрашивает сведения о модели без отправки сводки.")
       ).font(.callout).foregroundStyle(.secondary)
       Divider()
-      Text("Сводка видимых строк").font(.headline)
-      Text(report.text).monospacedDigit().textSelection(.enabled)
-      TextField("Ваш вопрос о сводке (необязательно)", text: $question, axis: .vertical)
+      Text(L("Сводка видимых строк")).font(.headline)
+      Text(localizedSummary(report.text)).monospacedDigit().textSelection(.enabled)
+      TextField(L("Ваш вопрос о сводке (необязательно)"), text: $question, axis: .vertical)
         .lineLimit(2...4).textFieldStyle(.roundedBorder).disabled(busy)
       Text(
-        "В OpenAI уйдут эти счётчики, просьба их объяснить и текст вопроса. Приложение не добавляет IP, MAC, имена или заметки. Оплата по тарифу API."
+        L("В OpenAI уйдут эти счётчики, просьба их объяснить и текст вопроса. Приложение не добавляет IP, MAC, имена или заметки. Оплата по тарифу API.")
       ).font(.callout).foregroundStyle(.secondary)
       if !result.isEmpty {
         ScrollView {
@@ -959,17 +1029,17 @@ struct AssistantPanel: View {
         }.frame(maxHeight: 165)
       }
       HStack {
-        Button("Закрыть") { dismiss() }.keyboardShortcut(.cancelAction)
+        Button(L("Закрыть")) { dismiss() }.glassControls().keyboardShortcut(.cancelAction)
         Spacer()
         if busy {
           ProgressView().controlSize(.small)
-          Button("Отменить") { operation?.cancel() }
+          Button(L("Отменить")) { operation?.cancel() }
         }
-        Button("Отправить сводку") { run(check: false) }.disabled(
+        Button(L("Отправить сводку")) { run(check: false) }.disabled(
           token.isEmpty || busy || report.total == 0
-        ).buttonStyle(.borderedProminent)
+        ).glassAction()
       }
-    }.padding(24).frame(width: 570).background(Theme.panel).onDisappear { operation?.cancel() }
+    }.glassControls().padding(24).frame(width: 570).background(Theme.panel).onDisappear { operation?.cancel() }
   }
 }
 
@@ -991,8 +1061,8 @@ struct AddressCell: View {
           Image(systemName: copied ? "checkmark" : "doc.on.doc")
             .foregroundStyle(copied ? Theme.success : Color.secondary).frame(width: 20, height: 20)
             .contentShape(Rectangle())
-        }.buttonStyle(.borderless).accessibilityLabel("Копировать " + kind).help(
-          copied ? "Скопировано" : "Копировать " + kind
+        }.buttonStyle(.borderless).accessibilityLabel(L("Копировать ") + kind).help(
+          copied ? L("Скопировано") : L("Копировать ") + kind
         )
         .task(id: copied) {
           if copied {
@@ -1006,6 +1076,72 @@ struct AddressCell: View {
 }
 
 extension Dashboard {
+  private func inventoryReply(_ command: InventoryCommand, _ args: [String: Any], list: [Device]) -> [String: Any] {
+    guard command.accepts(args) else { return ["error": "Недопустимые параметры"] }
+    if command != .device_history && command != .compare_scans && !allowInventory {
+      return ["error": "Включите «Обновление и сканирование» в настройках MCP"]
+    }
+    if command != .monitor_network && command != .update_database && !shareDevices {
+      return ["error": "Просмотр устройств отключён в MCP"]
+    }
+    switch command {
+    case .monitor_network:
+      guard let minutes = args["minutes"] as? Int else { return ["error": "Недопустимый интервал"] }
+      if minutes > 0 && interval != minutes {
+        guard !loading, !showHistory, !showConnector, !showRegistry, !showHome, linking == nil,
+          !config, !editing, !showAI, portTarget == nil, wakeNetwork == nil,
+          let target = active, target.eligible, LocalNetwork.current().contains(target)
+        else { return ["error": "Дождитесь окончания операции, закройте диалоги и выберите локальную сеть"] }
+        if interval == 0 { restoreAuto = monitor }
+        remoteMonitor = true
+      }
+      interval = minutes
+      return ["monitorMinutes": minutes]
+    case .update_database:
+      registry.refresh()
+      return registry.databaseStatus
+    case .export_csv:
+      do {
+        let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                               appropriateFor: nil, create: true)
+        let folder = base.appendingPathComponent("lanscaner/Exports", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
+                                                attributes: [.posixPermissions: 0o700])
+        let file = folder.appendingPathComponent("lanscaner-" + UUID().uuidString + ".csv")
+        let safe = list.map { row in
+          var copy = row
+          copy.note = ""
+          copy.link = ""
+          return copy
+        }
+        try Data(Inventory.csv(safe).utf8).write(to: file, options: .withoutOverwriting)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        return ["path": file.path, "rows": list.count]
+      } catch { return ["error": "Не удалось сохранить CSV"] }
+    case .compare_scans:
+      guard search.isEmpty, !privateOnly else { return ["error": "Снимите фильтры для сравнения"] }
+      return ScanRecord.comparison(history.archive.records.filter { $0.scope == scopeLabel }, args: args)
+    case .device_history, .set_device_name:
+      guard let id = args["id"] as? String, let row = list.first(where: { $0.id == id }), !row.mac.isEmpty
+      else { return ["error": "Выберите видимую строку с MAC"] }
+      if command == .set_device_name {
+        guard !editing, !loading, let name = args["name"] as? String, Device.cleanLabel(name) == name
+        else { return ["error": "Проверьте имя и дождитесь окончания редактирования или обновления"] }
+        binding(id, "alias").wrappedValue = name
+        return ["id": id, "previousAlias": row.alias, "alias": name]
+      }
+      guard !row.isThisMac else { return ["error": "Этот Mac не включается в историю сканирования"] }
+      var observations = [[String: Any]]()
+      for scan in history.archive.records where scan.scope == scopeLabel {
+        guard let item = scan.entries.first(where: { $0.id == row.mac }) else { continue }
+        observations.append(["scanId": scan.id.uuidString, "date": scan.date.ISO8601Format(),
+          "ip": item.ip, "replied": item.replied, "name": item.name, "model": item.model ?? "",
+          "nameSource": item.origin ?? ""])
+      }
+      return ["id": id, "observations": observations]
+    }
+  }
+
   func mcpReply(_ data: Data) -> Data {
     func result(_ value: [String: Any]) -> Data {
       (try? JSONSerialization.data(withJSONObject: value)) ?? Data()
@@ -1040,6 +1176,9 @@ extension Dashboard {
       return result(["error": "Проверьте разрешения MCP и закройте окно настроек"])
     }
     let list = rows(scoped)
+    if let command = InventoryCommand(rawValue: tool) {
+      return result(inventoryReply(command, args, list: list))
+    }
     var summary: [String: Any] = ["visible": list.count, "updating": loading,
       "filtered": privateOnly || !search.isEmpty, "pingReplies": list.filter { !$0.isThisMac && $0.pingRank == 2 }.count,
       "lastRefresh": lastRefresh?.ISO8601Format() ?? "unknown"]
@@ -1051,6 +1190,9 @@ extension Dashboard {
     case "status", "launch_app", "refresh_devices", "scan_network":
       summary["operation"] = operation
       summary["outcome"] = outcome
+      summary["monitorMinutes"] = interval
+      summary["autoRefresh"] = monitor
+      summary["devicesAllowed"] = shareDevices
       summary["inventoryAllowed"] = allowInventory
       summary["operationId"] = generation.uuidString
       return result(summary)

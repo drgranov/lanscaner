@@ -42,7 +42,7 @@ struct PrivateMACPanel: View {
       HStack {
         VStack(alignment: .leading) {
           Text(mac).monospaced()
-          Text(label.isEmpty ? "Без имени" : label).lineLimit(1)
+          Text(label.isEmpty ? L("Без имени") : label).lineLimit(1)
         }
         Spacer()
         VStack(alignment: .trailing) {
@@ -57,34 +57,34 @@ struct PrivateMACPanel: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Label("Привязка и история MAC", systemImage: "link").font(.title2.bold())
-      Text(scope).foregroundStyle(.secondary)
-      TextField("Общее имя устройства", text: $name)
-      Text("Отметьте только адреса одного устройства. Справа указаны первое и последнее наблюдения. Отдельная метка «Имя» имеет приоритет над общим именем.")
+      Label(L("Привязка и история MAC"), systemImage: "link").font(.title2.bold())
+      Text(L(scope)).foregroundStyle(.secondary)
+      TextField(L("Общее имя устройства"), text: $name)
+      Text(L("Отметьте только адреса одного устройства. Справа указаны первое и последнее наблюдения. Отдельная метка «Имя» имеет приоритет над общим именем."))
         .font(.callout).fixedSize(horizontal: false, vertical: true)
       List(candidates, id: \.self) { mac in row(mac) }
-      if !message.isEmpty { Text(message).foregroundStyle(.red) }
+      if !message.isEmpty { Text(L(message)).foregroundStyle(.red) }
       HStack {
         if original != nil {
-          Button("Разъединить группу…", role: .destructive) { removing = true }
+          Button(L("Разъединить группу…"), role: .destructive) { removing = true }
         }
         Spacer()
-        Button("Отмена") { dismiss() }.keyboardShortcut(.cancelAction)
-        Button("Сохранить · " + String(members.count)) {
+        Button(L("Отмена")) { dismiss() }.glassControls().keyboardShortcut(.cancelAction)
+        Button(L("Сохранить · ") + String(members.count)) {
           let anchor = original == nil ? members.first { history.archive.binding($0, in: scope) != nil } : nil
           if history.bind(scope: scope, mac: anchor ?? device.mac, name: name, members: members) {
             dismiss()
-          } else { message = "Не удалось сохранить. Проверьте имя и снимите отметки с адресов других групп." }
-        }.keyboardShortcut(.defaultAction).disabled(Device.cleanLabel(name).isEmpty)
+          } else { message = L("Не удалось сохранить. Проверьте имя и снимите отметки с адресов других групп.") }
+        }.glassAction().keyboardShortcut(.defaultAction).disabled(Device.cleanLabel(name).isEmpty)
       }
     }.padding(22).frame(width: 590, height: 500)
       .onAppear {
         name = original?.name ?? device.displayName
         members = original?.macs ?? [device.mac]
       }
-      .alert("Убрать общее имя и связь адресов? Наблюдения сохранятся.", isPresented: $removing) {
-        Button("Отмена", role: .cancel) {}
-        Button("Разъединить", role: .destructive) {
+      .alert(L("Убрать общее имя и связь адресов? Наблюдения сохранятся."), isPresented: $removing) {
+        Button(L("Отмена"), role: .cancel) {}
+        Button(L("Разъединить"), role: .destructive) {
           history.unbind(scope: scope, mac: device.mac)
           dismiss()
         }
@@ -98,6 +98,6 @@ struct ConfidenceBadge: View {
     let level = device.confidence
     Image(systemName: level == "confirmed" ? "checkmark.seal.fill" : level == "probable" ? "questionmark.circle" : "minus.circle")
       .foregroundStyle(level == "confirmed" ? Theme.success : level == "probable" ? Theme.warning : Theme.inactive)
-      .help(device.confidenceTitle).accessibilityLabel(device.confidenceTitle)
+      .help(L(device.confidenceTitle)).accessibilityLabel(L(device.confidenceTitle))
   }
 }

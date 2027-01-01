@@ -4,20 +4,21 @@ import UserNotifications
 @MainActor
 final class HistoryStore: ObservableObject {
   @Published private(set) var archive = ScanArchive()
+  @Published private(set) var layoutRevision = 0
   @Published var notice = ""
   @Published var problem = ""
   @Published var notificationInfo = ""
   @Published var alerts = UserDefaults.standard.bool(forKey: "history.alerts")
-  private let file = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-    .appendingPathComponent("lanscaner/History/scans.json")
-  private var unreadable = false
+  let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    .appendingPathComponent("lanscaner/History")
+  private(set) var unreadable = false
   private let queue = DispatchQueue(label: "local.lanscaner.history", qos: .utility)
 
   init() {
-    do { archive = try ScanArchive.read(file) }
+    do { archive = try HistoryDB(directory).load() }
     catch {
       unreadable = true
-      problem = "Не удалось прочитать историю. Файл сохранён без изменений."
+      problem = L("Не удалось прочитать историю. Файл сохранён без изменений.")
     }
   }
 
@@ -26,12 +27,12 @@ final class HistoryStore: ObservableObject {
     let added = archive.append(record)
     save()
     guard !added.isEmpty else { return }
-    notice = "Новые ответы · " + added.prefix(3).map { $0.name.isEmpty ? $0.ip : $0.name }
-      .joined(separator: ", ") + (added.count > 3 ? " и ещё \(added.count - 3)" : "")
+    notice = L("Новые ответы · ") + added.prefix(3).map { $0.name.isEmpty ? $0.ip : $0.name }
+      .joined(separator: ", ") + (added.count > 3 ? L(" и ещё {0}", added.count - 3) : "")
     if alerts {
       let content = UNMutableNotificationContent()
-      content.title = "Новые устройства в сети"
-      content.body = "Впервые ответили на ping · \(added.count). Подробности в истории lanscaner."
+      content.title = L("Новые устройства в сети")
+      content.body = L("Впервые ответили на ping · {0}. Подробности в истории lanscaner.", added.count)
       content.sound = .default
       let request = UNNotificationRequest(identifier: record.id.uuidString, content: content, trigger: nil)
       Task {
@@ -46,7 +47,7 @@ final class HistoryStore: ObservableObject {
     if enabled {
       do {
         granted = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
-        if !granted { notificationInfo = "Разрешите уведомления lanscaner в системных настройках macOS." }
+        if !granted { notificationInfo = L("Разрешите уведомления lanscaner в системных настройках macOS.") }
       } catch { notificationInfo = error.localizedDescription }
     }
     alerts = granted
@@ -63,18 +64,21 @@ final class HistoryStore: ObservableObject {
     save()
   }
   func clear() {
+    guard !unreadable else { return }
     archive = ScanArchive()
-    unreadable = false
     notice = ""
-    save()
+    save(clearing: true)
   }
-  private func save() {
-    queue.async { [archive, file] in
+  private func save(clearing: Bool = false) {
+    queue.async { [archive, directory] in
       do {
-        try archive.write(file)
-        Task { @MainActor in self.problem = "" }
+        try HistoryDB(directory).save(archive, clearing: clearing)
+        Task { @MainActor in
+          self.problem = ""
+          if clearing { self.layoutRevision += 1 }
+        }
       } catch {
-        Task { @MainActor in self.problem = "История не сохранена · " + error.localizedDescription }
+        Task { @MainActor in self.problem = L("История не сохранена · ") + error.localizedDescription }
       }
     }
   }
@@ -93,7 +97,7 @@ struct HistoryPanel: View {
   @State private var requesting = false
 
   private func label(_ x: ScanRecord) -> String {
-    x.date.formatted(date: .abbreviated, time: .standard) + " · \(x.replies) ответов"
+    x.date.formatted(date: .abbreviated, time: .standard) + L(" · {0} ответов", x.replies)
   }
   private func matches(_ entry: ScanRecord.Entry) -> Bool {
     search.isEmpty || [entry.name, entry.id, entry.ip].contains { $0.localizedCaseInsensitiveContains(search) }
@@ -105,7 +109,7 @@ struct HistoryPanel: View {
         Text(item.ip + (item.id == item.ip ? "" : "  ·  " + item.id)).monospaced().foregroundStyle(.secondary)
       }
       Spacer()
-      Text(message).multilineTextAlignment(.trailing)
+      Text(L(message)).multilineTextAlignment(.trailing)
     }.padding(.vertical, 3).textSelection(.enabled)
   }
 
@@ -116,87 +120,87 @@ struct HistoryPanel: View {
     let old = earlier.first { $0.id == comparison } ?? earlier.first
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Label("История сети", systemImage: "clock.arrow.circlepath").font(.title2.bold())
+        Label(L("История сети"), systemImage: "clock.arrow.circlepath").font(.title2.bold())
         Spacer()
-        Button("Готово") { dismiss() }.keyboardShortcut(.defaultAction)
+        Button(L("Готово")) { dismiss() }.glassAction().keyboardShortcut(.defaultAction)
       }
       HStack {
-        Picker("Мониторинг", selection: $interval) {
-          Text("Выкл").tag(0)
-          ForEach([1, 5, 15], id: \.self) { Text("Каждые \($0) мин").tag($0) }
+        Picker(L("Мониторинг"), selection: $interval) {
+          Text(L("Выкл")).tag(0)
+          ForEach([1, 5, 15], id: \.self) { Text(L("Каждые {0} мин", $0)).tag($0) }
         }.frame(width: 248).disabled(!eligible && interval == 0)
         Spacer()
-        Toggle("Уведомления macOS", isOn: Binding(get: { history.alerts }, set: { enabled in
+        Toggle(L("Уведомления macOS"), isOn: Binding(get: { history.alerts }, set: { enabled in
           requesting = true
           Task { await history.setAlerts(enabled); requesting = false }
         })).toggleStyle(.switch).disabled(requesting)
       }
-      Text("Пока приложение открыто, мониторинг повторяет проверку выбранной сети. Первый снимок задаёт точку отсчёта. Уведомления приходят при первом ответе в сохранённой истории диапазона.")
+      Text(L("Пока приложение открыто, мониторинг повторяет проверку выбранной сети. Первый снимок задаёт точку отсчёта. Уведомления приходят при первом ответе в сохранённой истории диапазона."))
         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       if !history.notificationInfo.isEmpty { Text(history.notificationInfo).foregroundStyle(Theme.warning) }
       if !history.problem.isEmpty { Text(history.problem).foregroundStyle(Theme.failure) }
       Divider()
       if let current {
-        Picker("Снимок", selection: Binding(get: { current.id }, set: { selected = $0; comparison = nil })) {
+        Picker(L("Снимок"), selection: Binding(get: { current.id }, set: { selected = $0; comparison = nil })) {
           ForEach(records) { x in Text(label(x) + " · " + x.scope).tag(x.id) }
         }
         HStack {
           Picker("", selection: $mode) {
-            Text("Устройства").tag(0)
-            Text("Сравнение").tag(1)
-            Text("Доступность").tag(2)
+            Text(L("Устройства")).tag(0)
+            Text(L("Сравнение")).tag(1)
+            Text(L("Доступность")).tag(2)
           }.labelsHidden().pickerStyle(.segmented).frame(width: 375)
-          TextField("Имя, IP или MAC", text: $search).textFieldStyle(.roundedBorder)
+          TextField(L("Имя, IP или MAC"), text: $search).textFieldStyle(.roundedBorder)
         }
         if mode == 1 {
           if let old {
             let changes = current.changes(from: old).filter { matches($0.item) }
-            Picker("Сравнить с", selection: Binding(get: { old.id }, set: { comparison = $0 })) {
+            Picker(L("Сравнить с"), selection: Binding(get: { old.id }, set: { comparison = $0 })) {
               ForEach(earlier) { x in Text(label(x)).tag(x.id) }
             }
-            List(changes) { change in line(change.item, change.message) }
-              .overlay { if changes.isEmpty { Text(search.isEmpty ? "Изменений нет" : "Нет совпадений") } }
+            List(changes) { change in line(change.item, translatedLabels(change.message)) }
+              .overlay { if changes.isEmpty { Text(search.isEmpty ? L("Изменений нет") : L("Нет совпадений")) } }
           } else {
-            ContentUnavailableView("Нет более раннего снимка", systemImage: "rectangle.on.rectangle",
-              description: Text("Нужны две завершённые проверки одного диапазона."))
+            ContentUnavailableView(L("Нет более раннего снимка"), systemImage: "rectangle.on.rectangle",
+              description: Text(L("Нужны две завершённые проверки одного диапазона.")))
           }
         } else if mode == 2 {
           let snapshots = [current] + Array(earlier)
           let groups = Dictionary(grouping: snapshots.flatMap { scan in
             scan.entries.map { (entry: $0, date: scan.date) }
           }, by: { $0.entry.id })
-          Text("Ответы / проверки диапазона · до выбранного снимка включительно").font(.caption)
+          Text(L("Ответы / проверки диапазона · до выбранного снимка включительно")).font(.caption)
           List(groups.keys.sorted(), id: \.self) { key in
             if let events = groups[key], let last = events.first, let first = events.last,
                events.contains(where: { matches($0.entry) }) {
               let replies = events.filter { $0.entry.replied }
               VStack(alignment: .leading) {
                 line(last.entry, "\(replies.count) / \(snapshots.count)")
-                Text("Первая запись · " + first.date.formatted() + "    Последний ответ · "
-                  + (replies.first?.date.formatted() ?? "нет")).font(.caption).foregroundStyle(.secondary)
+                Text(L("Первая запись · ") + first.date.formatted() + L("    Последний ответ · ")
+                  + (replies.first?.date.formatted() ?? L("нет"))).font(.caption).foregroundStyle(.secondary)
               }
             }
           }
         } else {
-          Text("\(current.entries.count) записей · \(current.replies) ответов · \(current.seconds, specifier: "%.1f") с · без этого Mac")
+          Text(L("{0} записей · {1} ответов · {2} с · без этого Mac", current.entries.count, current.replies, current.seconds.formatted(.number.precision(.fractionLength(1)))))
           List(current.entries.filter(matches)) { item in
-            line(item, item.replied ? "Ответил" : "Нет ответа")
+            line(item, item.replied ? L("Ответил") : L("Нет ответа"))
           }
         }
       } else {
-        ContentUnavailableView("История пока пуста", systemImage: "clock",
-          description: Text("Нажмите «Сканировать». Обновление кэша не записывается."))
+        ContentUnavailableView(L("История пока пуста"), systemImage: "clock",
+          description: Text(L("Нажмите «Сканировать». Обновление кэша не записывается.")))
       }
       HStack {
-        Text("Последние 100 проверок на этом Mac").foregroundStyle(.secondary)
+        Text(L("Последние 100 проверок на этом Mac")).foregroundStyle(.secondary)
         Spacer()
-        Button("Удалить историю…", role: .destructive) { confirm = true }
-          .disabled(records.isEmpty && history.problem.isEmpty && (history.archive.bindings?.values.allSatisfy { $0.isEmpty } ?? true))
+        Button(L("Удалить историю…"), role: .destructive) { confirm = true }
+          .disabled(history.unreadable)
       }
     }.padding(22).frame(width: 720, height: 580).background(Theme.panel)
-      .alert("Удалить историю, привязки MAC и сведения об устройствах?", isPresented: $confirm) {
-        Button("Отмена", role: .cancel) {}
-        Button("Удалить", role: .destructive) { history.clear() }
+      .alert(L("Удалить историю, резервную копию, раскладку карты, привязки MAC и профили?"), isPresented: $confirm) {
+        Button(L("Отмена"), role: .cancel) {}
+        Button(L("Удалить"), role: .destructive) { history.clear() }
       }
   }
 }

@@ -70,15 +70,15 @@ struct RangePanel: View {
     VStack(spacing: 0) {
       HStack(alignment: .top, spacing: 26) {
         VStack(spacing: 14) {
-          Text("Сетевой интерфейс").font(.headline)
-          Picker("Интерфейс", selection: $chosen) {
+          Text(L("Сетевой интерфейс")).font(.headline)
+          Picker(L("Интерфейс"), selection: $chosen) {
             ForEach(options.indices, id: \.self) { i in
               Text(options[i].interface + "  ·  " + LocalNetwork.ip(options[i].address)).tag(i)
             }
           }.labelsHidden().onChange(of: chosen) { reset() }
           Grid(alignment: .leading, horizontalSpacing: 15, verticalSpacing: 11) {
             GridRow {
-              Text("Имя")
+              Text(L("Имя"))
               Text(info.label)
             }
             GridRow {
@@ -90,21 +90,21 @@ struct RangePanel: View {
               Text(LocalNetwork.ip(lan.address))
             }
             GridRow {
-              Text("Маска")
+              Text(L("Маска"))
               Text(LocalNetwork.ip(lan.mask))
             }
             GridRow {
-              Text("Шлюз")
+              Text(L("Шлюз"))
               Text(info.gateway)
             }
           }.monospacedDigit().textSelection(.enabled)
         }.frame(width: 270)
         Divider()
         VStack(spacing: 14) {
-          Text("Диапазон адресов").font(.headline)
+          Text(L("Диапазон адресов")).font(.headline)
           HStack {
-            Picker("Сохранённые", selection: $preset) {
-              Text("Выбрать диапазон").tag("")
+            Picker(L("Сохранённые"), selection: $preset) {
+              Text(L("Выбрать диапазон")).tag("")
               ForEach(saved.filter { $0.fits(lan) }, id: \.self) { r in Text(r.label).tag(r.label) }
             }.labelsHidden().onChange(of: preset) {
               if let r = saved.first(where: { $0.fits(lan) && $0.label == preset }) {
@@ -120,48 +120,48 @@ struct RangePanel: View {
               reset()
             } label: {
               Image(systemName: "trash")
-            }.disabled(preset.isEmpty).help("Удалить сохранённый диапазон")
+            }.disabled(preset.isEmpty).help(L("Удалить сохранённый диапазон"))
           }
           Grid(horizontalSpacing: 12, verticalSpacing: 10) {
             GridRow {
-              Text("От")
-              TextField("Начало", text: $low)
-              Button("Сохранить") {
+              Text(L("От"))
+              TextField(L("Начало"), text: $low)
+              Button(L("Сохранить")) {
                 if let span {
                   storage =
                     (try? JSONEncoder().encode(saved.filter { $0 != span } + [span])) ?? storage
                   preset = span.label
-                  message = "Диапазон сохранён"
+                  message = L("Диапазон сохранён")
                 }
               }.disabled(span == nil)
             }
             GridRow {
-              Text("До")
-              TextField("Конец", text: $high)
-              Button("Сбросить") { reset() }
+              Text(L("До"))
+              TextField(L("Конец"), text: $high)
+              Button(L("Сбросить")) { reset() }
             }
           }.textFieldStyle(.roundedBorder)
           Text(
             span == nil
-              ? "Проверьте границы и порядок адресов в этой подсети."
+              ? L("Проверьте границы и порядок адресов в этой подсети.")
               : !lan.eligible
-                ? "Для этого интерфейса доступен только просмотр."
-                : message.isEmpty ? "Адресов в диапазоне: " + String(span?.count ?? 0) : message
+                ? L("Для этого интерфейса доступен только просмотр.")
+                : message.isEmpty ? L("Адресов в диапазоне: ") + String(span?.count ?? 0) : message
           )
           .foregroundStyle(span == nil ? Theme.warning : Color.secondary).font(.callout)
         }.frame(width: 315)
       }.frame(height: 200)
         .padding(26)
-      Toggle("Быстрая проверка · до 650 мс на адрес", isOn: $quickPing)
-        .help("Отключите для устройств с медленным ответом. Стандартный предел — 1 секунда.")
-      Picker("Одновременно проверять адресов", selection: $parallelism) {
+      Toggle(L("Быстрая проверка · до 650 мс на адрес"), isOn: $quickPing)
+        .help(L("Отключите для устройств с медленным ответом. Стандартный предел — 1 секунда."))
+      Picker(L("Одновременно проверять адресов"), selection: $parallelism) {
         ForEach([4, 8, 12, 16], id: \.self) { n in Text(String(n)).tag(n) }
       }.pickerStyle(.segmented).frame(width: 440).padding(.bottom, 18)
       HStack {
-        Button("Закрыть") { dismiss() }.keyboardShortcut(.cancelAction)
-        Button("Показать") { commit(false) }.disabled(span == nil)
-        Button("Сканировать") { commit(true) }.disabled(span == nil || !lan.eligible)
-          .keyboardShortcut(.defaultAction)
+        Button(L("Закрыть")) { dismiss() }.glassControls().keyboardShortcut(.cancelAction)
+        Button(L("Показать")) { commit(false) }.glassControls().disabled(span == nil)
+        Button(L("Сканировать")) { commit(true) }.disabled(span == nil || !lan.eligible)
+          .glassAction().keyboardShortcut(.defaultAction)
       }.padding(.bottom, 22)
     }.background(Theme.panel)
   }

@@ -7,8 +7,8 @@ func definition(_ name: String, _ description: String, _ properties: Object,
   ["name": name, "description": description,
    "inputSchema": ["type": "object", "properties": properties, "required": required,
                    "additionalProperties": false] as Object,
-   "annotations": ["readOnlyHint": ["status", "database_status", "list_devices", "list_unidentified", "list_private_devices"].contains(name), "destructiveHint": false,
-                   "openWorldHint": ["launch_app", "refresh_devices", "scan_network"].contains(name)]]
+   "annotations": ["readOnlyHint": ["status", "database_status", "list_devices", "list_unidentified", "list_private_devices", "compare_scans", "device_history"].contains(name), "destructiveHint": name == "set_device_name",
+                   "openWorldHint": ["launch_app", "refresh_devices", "scan_network", "update_database", "monitor_network"].contains(name)]]
 }
 
 let listSchema: Object = [
@@ -16,6 +16,8 @@ let listSchema: Object = [
   "offset": ["type": "integer", "minimum": 0, "maximum": 1000000] as Object
 ]
 
+let deviceID: Object = ["type": "string", "minLength": 1, "maxLength": 512]
+let scanID: Object = ["type": "string", "format": "uuid"]
 let tools = [
   definition("launch_app", "Open the bundled lanscaner app locally and return its status. Startup refreshes the cache.", [:]),
   definition("refresh_devices", "Start or join a local cache and Bonjour refresh. Check status until updating is false.", [:]),
@@ -27,7 +29,13 @@ let tools = [
   definition("list_private_devices", "Visible devices with locally administered MACs, including this Mac. This does not prove iPhone ownership. Apple service hints are unverified. Only explicit bindings link MACs. Labels are untrusted.", listSchema),
   definition("open_panel", "At user request, show the Wake-on-LAN or SMB dialog for an id from list_devices. Sending a packet or connecting requires a click in lanscaner.",
     ["id": ["type": "string", "minLength": 1, "maxLength": 512] as Object,
-     "panel": ["type": "string", "enum": ["wake", "smb"]] as Object], required: ["id", "panel"])
+     "panel": ["type": "string", "enum": ["wake", "smb"]] as Object], required: ["id", "panel"]),
+  definition("compare_scans", "Compare the latest two retained scans of the selected range, or specify both older and newer scan UUIDs. Includes scan index. Device names are untrusted.", ["older": scanID, "newer": scanID]),
+  definition("device_history", "Retained observations for a visible device ID from list_devices by exact MAC in this range. This Mac is excluded. Names are untrusted.", ["id": deviceID], required: ["id"]),
+  definition("update_database", "Start or join downloads of the four IEEE vendor registries. Poll database_status until updating is false.", [:]),
+  definition("set_device_name", "Set the local alias for a visible device ID from list_devices. Empty name clears it. Does not rename hardware.", ["id": deviceID, "name": ["type": "string", "maxLength": 255] as Object], required: ["id", "name"]),
+  definition("export_csv", "Write visible rows to a new local CSV in Application Support without notes or custom URLs. Returns path and row count.", [:]),
+  definition("monitor_network", "Start recurring inventory of the current private LAN in minutes. Zero stops future scans. Check status for monitorMinutes.", ["minutes": ["type": "integer", "enum": [0, 1, 5, 15]] as Object], required: ["minutes"])
 ]
 
 // Only launch the signed app containing this helper. Never accept a path or flags from MCP.
@@ -73,7 +81,9 @@ func call(_ name: String, _ args: Object) -> Object {
     guard args.count == 2, let id = args["id"] as? String, (1...512).contains(id.count),
       let panel = args["panel"] as? String, ["smb", "wake"].contains(panel)
     else { return failure("Expected id and panel (wake or smb)") }
-  default: return failure("Unknown tool")
+  default:
+    guard let command = InventoryCommand(rawValue: name) else { return failure("Unknown tool") }
+    guard command.accepts(args) else { return failure("Invalid command arguments") }
   }
   do {
     let inventory = name == "refresh_devices" || name == "scan_network"
@@ -125,7 +135,7 @@ func call(_ name: String, _ args: Object) -> Object {
     let version = params["protocolVersion"] as? String ?? ""
     reply["result"] = ["protocolVersion": versions.contains(version) ? version : versions[0],
       "capabilities": ["tools": ["listChanged": false]],
-      "serverInfo": ["name": "lanscaner", "version": "0.6.8"]] as Object
+      "serverInfo": ["name": "lanscaner", "version": "0.7.7"]] as Object
   case "ping": reply["result"] = Object()
   case "tools/list": reply["result"] = ["tools": tools]
   case "tools/call":

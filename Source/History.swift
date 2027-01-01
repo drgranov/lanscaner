@@ -169,3 +169,25 @@ struct ScanArchive: Codable, Sendable {
     try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
   }
 }
+
+extension ScanRecord {
+  var mcpSummary: [String: Any] {
+    ["id": id.uuidString, "date": date.ISO8601Format(), "seconds": seconds,
+     "devices": entries.count, "replies": replies]
+  }
+
+  static func comparison(_ scans: [Self], args: [String: Any]) -> [String: Any] {
+    let index = scans.map(\.mcpSummary)
+    guard scans.count >= 2 else { return ["scans": index, "available": false, "changes": []] }
+    func position(_ key: String, fallback: Int) -> Int? {
+      guard let value = args[key] as? String else { return fallback }
+      return scans.firstIndex { $0.id == UUID(uuidString: value) }
+    }
+    guard let i = position("newer", fallback: 0), let j = position("older", fallback: 1),
+          i < j, scans[i].scope == scans[j].scope else { return ["error": "Проверьте диапазон и порядок снимков"] }
+    let changes = scans[i].changes(from: scans[j]).map {
+      ["key": $0.item.id, "ip": $0.item.ip, "name": $0.item.name, "change": $0.message]
+    }
+    return ["available": true, "scans": index, "older": index[j], "newer": index[i], "changes": changes]
+  }
+}

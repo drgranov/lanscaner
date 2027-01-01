@@ -101,7 +101,18 @@ struct DHCPTable: Sendable {
     var errorDescription: String? { rawValue }
   }
 
-  static func read(network: LocalNetwork, gateway: String) throws -> Self {
+  // An empty lease file is valid. A login page or an error string is not a lease file.
+  static func fromLeases(_ leases: String, network: LocalNetwork, reservations: String = "") throws -> Self {
+    let lines = leases.split(whereSeparator: \.isNewline)
+    guard leases.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || lines.contains(where: { line in
+      let fields = line.split(whereSeparator: \.isWhitespace)
+      return fields.count >= 4 && Int64(fields[0]) != nil && LocalNetwork.value(String(fields[2])) != nil
+    }) else { throw ReadError.invalid }
+    guard !lines.contains("__STATIC__") else { throw ReadError.invalid }
+    return Self(leases + "\n__STATIC__\n" + reservations, network:network)
+  }
+
+  static func read(network: LocalNetwork, gateway: String, username: String = "root") throws -> Self {
     guard network.eligible, network.contains(gateway), let number = LocalNetwork.value(gateway),
           LocalNetwork.ip(number) == gateway, LocalNetwork.current().contains(network)
     else { throw ReadError.unavailable }
@@ -116,7 +127,7 @@ struct DHCPTable: Sendable {
       "-o", "GlobalKnownHostsFile=/dev/null", "-o", "StrictHostKeyChecking=yes",
       "-o", "IdentitiesOnly=yes", "-o", "IdentityAgent=none", "-o", "BatchMode=yes",
       "-o", "ConnectTimeout=4", "-o", "UpdateHostKeys=no", "-o", "ClearAllForwardings=yes",
-      "root@" + gateway, command]
+      username + "@" + gateway, command]
     let pipe = Pipe()
     ssh.standardOutput = pipe
     ssh.standardError = FileHandle.nullDevice
@@ -133,7 +144,8 @@ struct DHCPTable: Sendable {
     ssh.waitUntilExit()
     guard ssh.terminationStatus == 0 else { throw ReadError.unavailable }
     let text = String(decoding: data, as: UTF8.self)
-    guard text.contains("__STATIC__\n"), text.hasSuffix("__END__\n") else { throw ReadError.invalid }
-    return Self(text, network: network)
+    let sections = text.components(separatedBy: "__STATIC__\n")
+    guard sections.count == 2, text.hasSuffix("__END__\n") else { throw ReadError.invalid }
+    return try fromLeases(sections[0], network: network, reservations: sections[1])
   }
 }

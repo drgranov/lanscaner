@@ -95,3 +95,28 @@ enum LocalChannel {
     }
   }
 }
+
+enum InventoryCommand: String, CaseIterable {
+  case compare_scans, device_history, update_database, set_device_name, export_csv, monitor_network
+
+  func accepts(_ args: [String: Any]) -> Bool {
+    switch self {
+    case .compare_scans:
+      if args.isEmpty { return true }
+      guard args.count == 2, let older = args["older"] as? String, let newer = args["newer"] as? String,
+        let a = UUID(uuidString: older), let b = UUID(uuidString: newer) else { return false }
+      return a != b
+    case .device_history, .set_device_name:
+      guard let id = args["id"] as? String, (1...512).contains(id.count) else { return false }
+      if self == .device_history { return args.count == 1 }
+      guard args.count == 2, let name = args["name"] as? String else { return false }
+      return name.utf8.count <= 255 && name.rangeOfCharacter(from: .controlCharacters) == nil
+        && name == name.trimmingCharacters(in: .whitespacesAndNewlines)
+    case .monitor_network:
+      guard args.count == 1, let n = args["minutes"] as? NSNumber,
+        CFGetTypeID(n) != CFBooleanGetTypeID(), let minutes = n as? Int else { return false }
+      return [0, 1, 5, 15].contains(minutes)
+    case .export_csv, .update_database: return args.isEmpty
+    }
+  }
+}

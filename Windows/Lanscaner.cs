@@ -15,71 +15,10 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 [assembly:AssemblyTitle("lanscaner")]
-[assembly:AssemblyVersion("0.6.8.0")]
+[assembly:AssemblyVersion("0.7.7.0")]
 
 namespace Lanscaner {
-  public sealed class Profile {
-    public string Name = "", Alias = "", LastIP = "";
-    public DateTime LastSeen;
-    public int Observations;
-  }
-
-  public class Device {
-    public string IP {get;set;}
-    public string MAC {get;set;}
-    public string Vendor {get;set;}
-    public string Name {get;set;}
-    public string Ping {get;set;}
-    public string Source {get;set;}
-    public string Kind {get;set;}
-    public int Observations {get;set;}
-    public string LastSeen {get;set;}
-    public string[] Values() {
-      return new[]{IP, Name, MAC, Vendor, Ping, Kind, Source, Observations.ToString(), LastSeen};
-    }
-  }
-
-  sealed class Lan {
-    internal int Index;
-    internal uint IP, Mask;
-    internal string Id, Label, Mac;
-    internal uint First { get { return (IP & Mask) + 1; } }
-    internal uint Last { get { return (IP | ~Mask) - 1; } }
-    internal bool Contains(uint n) { return n >= First && n <= Last; }
-    internal static bool Eligible(uint n, uint mask) {
-      uint host = ~mask;
-      return host >= 3 && host <= 255 && (host & (host + 1)) == 0 &&
-        (n >> 24 == 10 || n >> 20 == 0xAC1 || n >> 16 == 0xC0A8) &&
-        (n & host) != 0 && (n & host) != host;
-    }
-    public override string ToString() { return Label + "  ·  " + Text(IP); }
-    internal static uint Number(IPAddress ip) {
-      byte[] b = ip.GetAddressBytes();
-      return ((uint)b[0]<<24) | ((uint)b[1]<<16) | ((uint)b[2]<<8) | b[3];
-    }
-    internal static string Text(uint n) {
-      return new IPAddress(new byte[]{(byte)(n>>24),(byte)(n>>16),(byte)(n>>8),(byte)n}).ToString();
-    }
-    internal static IEnumerable<Lan> All() {
-      foreach(var nic in NetworkInterface.GetAllNetworkInterfaces()) {
-        if(nic.OperationalStatus!=OperationalStatus.Up ||
-          (nic.NetworkInterfaceType!=NetworkInterfaceType.Ethernet &&
-           nic.NetworkInterfaceType!=NetworkInterfaceType.Wireless80211)) continue;
-        var props=nic.GetIPProperties();
-        foreach(var ua in props.UnicastAddresses) {
-          if(ua.Address.AddressFamily!=AddressFamily.InterNetwork || ua.IPv4Mask==null) continue;
-          uint n=Number(ua.Address), mask=Number(ua.IPv4Mask);
-          if(!Eligible(n,mask)) continue;
-          yield return new Lan { IP=n,Mask=mask,Index=props.GetIPv4Properties().Index,
-            Id=nic.Id+"/"+Text(n & mask)+"/"+Text(mask),Label=nic.Name,
-            Mac=Engine.Mac(nic.GetPhysicalAddress().GetAddressBytes()) };
-        }
-      }
-    }
-    internal bool Active() { return All().Any(l=>l.Index==Index && l.IP==IP && l.Id==Id); }
-  }
-
-  static class Engine {
+  static partial class Engine {
     internal static readonly Dictionary<string,string> Vendors=new Dictionary<string,string>();
     internal static JavaScriptSerializer Json() { return new JavaScriptSerializer{MaxJsonLength=16000000}; }
     internal static void Load() {
@@ -88,11 +27,6 @@ namespace Lanscaner {
           foreach(var row in Json().Deserialize<Dictionary<string,string>>(input.ReadToEnd()))
             Vendors[row.Key]=row.Value;
     }
-    internal static string Mac(byte[] bytes) {
-      if(bytes.Length!=6 || (bytes[0]&1)!=0 || bytes.All(b=>b==0)) return "";
-      return BitConverter.ToString(bytes).Replace('-',':');
-    }
-    internal static bool Local(string mac) { return mac.Length==17 && (Convert.ToByte(mac.Substring(0,2),16)&2)!=0; }
     internal static string Lookup(string mac) {
       if(mac.Length!=17 || Local(mac)) return "";
       var key=mac.Replace(":","");
@@ -145,10 +79,10 @@ namespace Lanscaner {
       throw new IOException("Список соседей изменился. Повторите обновление.");
     }
 
-    internal static async Task<bool> Echo(uint n) {
+    internal static async Task<bool> Echo(uint n,int timeout) {
       using(var ping=new Ping()) {
         try {
-          var result=await ping.SendPingAsync(IPAddress.Parse(Lan.Text(n)),650,new byte[16],new PingOptions(1,false));
+          var result=await ping.SendPingAsync(IPAddress.Parse(Lan.Text(n)),timeout,new byte[16],new PingOptions(1,false));
           return result.Status==IPStatus.Success && result.Address.ToString()==Lan.Text(n);
         } catch(PingException) { return false; }
       }
@@ -172,21 +106,22 @@ namespace Lanscaner {
       } finally { if(File.Exists(temp)) File.Delete(temp); }
     }
   }
-  sealed class MainWindow : Form {
+  sealed partial class MainWindow : Form {
     readonly ComboBox lanBox=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList, Width=246};
     readonly TextBox query=new TextBox{Width=170};
     readonly CheckBox local=new CheckBox{Text="Приватные MAC",AutoSize=true};
     readonly Label info=new Label{AutoSize=true};
     readonly DataGridView grid=new DataGridView();
-    readonly Button scan=new Button{Text="Сканировать"};
-    readonly Button refresh=new Button{Text="Обновить"};
-    readonly Button rename=new Button{Text="Имя"};
-    readonly Button folders=new Button{Text="Общие папки"};
-    readonly Button csv=new Button{Text="Экспорт CSV"};
+    readonly Button scan=new GlassButton{Text="Сканировать"};
+    readonly Button refresh=new GlassButton{Text="Обновить"};
+    readonly Button rename=new GlassButton{Text="Имя"};
+    readonly Button folders=new GlassButton{Text="Общие папки"};
+    readonly Button csv=new GlassButton{Text="Экспорт CSV"};
     readonly string path=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"lanscaner","history.json");
     Dictionary<string,Profile> book=new Dictionary<string,Profile>();
     List<Device> rows=new List<Device>();
-    readonly string[] titles={"IPv4","Имя","MAC","Производитель","Ping","Тип MAC","Источник","Проверок","Последний ответ"};
+    readonly string[] titles={"IPv4","Имя","MAC","Производитель","Ping","Тип MAC","Источник","Проверок","Последний ответ","DNS","Группа","Заметка","mDNS","NetBIOS","SSDP"};
+    Discovery discovery;
     bool writable=true;
     int sort=0;
     bool ascending=true;
@@ -194,29 +129,50 @@ namespace Lanscaner {
     Lan Network { get {return lanBox.SelectedItem as Lan;} }
     Device Selected { get { return grid.CurrentRow==null ? null : grid.CurrentRow.Tag as Device; } }
 
+    static bool SystemDark(){
+      var dark=Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1);
+      return dark is int && (int)dark==0;
+    }
+    void SystemThemeChanged(object sender,Microsoft.Win32.UserPreferenceChangedEventArgs args){
+      if(IsDisposed || !IsHandleCreated)return;
+      if(InvokeRequired){try{BeginInvoke(new Action(()=>SystemThemeChanged(sender,args)));}catch(InvalidOperationException){}return;}
+      bool dark=SystemDark();
+      if(dark==night)return;
+      night=dark;
+      BackColor=night?Color.FromArgb(25,32,42):Color.FromArgb(246,249,252);
+      ForeColor=night?Color.WhiteSmoke:Color.FromArgb(27,47,65);
+      grid.BackgroundColor=BackColor;grid.GridColor=BackColor;
+      grid.DefaultCellStyle.BackColor=night?Color.FromArgb(34,44,55):Color.White;
+      grid.DefaultCellStyle.ForeColor=ForeColor;
+      grid.AlternatingRowsDefaultCellStyle.BackColor=night?Color.FromArgb(40,52,66):Color.FromArgb(235,242,248);
+      foreach(var bar in Controls.OfType<FlowLayoutPanel>())
+        foreach(var button in bar.Controls.OfType<GlassButton>()){
+          button.Night=night;button.BackColor=BackColor;button.ForeColor=ForeColor;button.Invalidate();
+        }
+      Render();
+    }
     internal MainWindow(bool offline) {
-      Text="lanscaner   ·   0.6.8";
+      Text="lanscaner   ·   0.7.7";
       Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
       Font=new Font("Segoe UI",10);
       StartPosition=FormStartPosition.CenterScreen;
       Size=new Size(1220,700); MinimumSize=new Size(960,480);
-      var dark=Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","AppsUseLightTheme",1);
-      bool night=dark is int && (int)dark==0;
+      bool night=SystemDark();
       BackColor=night?Color.FromArgb(25,32,42):Color.FromArgb(246,249,252);
       ForeColor=night?Color.WhiteSmoke:Color.FromArgb(27,47,65);
-      var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSize=true,Padding=new Padding(10)};
-      var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSize=true,Padding=new Padding(10)};
+      var bar=new FlowLayoutPanel{Dock=DockStyle.Top,AutoSizeMode=AutoSizeMode.GrowAndShrink,AutoSize=true,Padding=new Padding(10)};
+      var bottom=new FlowLayoutPanel{Dock=DockStyle.Bottom,AutoSizeMode=AutoSizeMode.GrowAndShrink,AutoSize=true,Padding=new Padding(10)};
       var caption=new Label{Text="Устройства сети",Font=new Font(Font,FontStyle.Bold),AutoSize=true};
       bar.Controls.AddRange(new Control[]{caption,lanBox,new Label{Text="Поиск",AutoSize=true},query,local,refresh,scan});
       bottom.Controls.AddRange(new Control[]{rename,folders,csv,info});
       foreach(var pane in new[]{bar,bottom}) foreach(Control c in pane.Controls) {
         c.Margin=new Padding(5,c is Label || c is CheckBox ? 8 : 4,5,4);
-        var b=c as Button;
+        var b=c as GlassButton;
         if(b!=null) {
-          b.AutoSize=true; b.FlatStyle=FlatStyle.Flat; b.FlatAppearance.BorderSize=0;
-          b.BackColor=b==scan?Color.FromArgb(0,112,123):Color.FromArgb(58,84,108);
-          b.ForeColor=Color.White;
-          b.Padding=new Padding(7,1,7,1);
+          b.Night=night;
+          b.Primary=b==scan;
+          b.BackColor=BackColor;
+          b.ForeColor=ForeColor;
         }
       }
       grid.Dock=DockStyle.Fill;
@@ -233,39 +189,35 @@ namespace Lanscaner {
       grid.ColumnHeadersDefaultCellStyle.BackColor=Color.FromArgb(36,58,78);
       grid.ColumnHeadersDefaultCellStyle.ForeColor=Color.White;
       grid.ColumnHeadersHeight=36; grid.RowTemplate.Height=32;
-      int[] widths={142,210,174,225,125,140,136,105,177};
+      int[] widths={142,210,174,225,125,140,136,105,177,195,140,245,180,154,240};
       for(int i=0;i<titles.Length;i++) {
         var col=new DataGridViewTextBoxColumn{HeaderText=titles[i],Width=widths[i],SortMode=DataGridViewColumnSortMode.Programmatic};
         grid.Columns.Add(col);
       }
       Controls.Add(grid); Controls.Add(bar); Controls.Add(bottom);
-      grid.ColumnHeaderMouseClick+=(s,e)=>{ascending=sort!=e.ColumnIndex || !ascending;sort=e.ColumnIndex;Render();};
+      Setup(bar,bottom,night,offline);
+      grid.ColumnHeaderMouseClick+=(s,e)=>{if(e.ColumnIndex<0 || e.ColumnIndex>=titles.Length)return;ascending=sort!=e.ColumnIndex || !ascending;sort=e.ColumnIndex;Render();};
       local.CheckedChanged+=(s,e)=>Render(); query.TextChanged+=(s,e)=>Render();
       refresh.Click+=async (s,e)=>await Run(false);
       scan.Click+=async (s,e)=>{if(activity!=null) activity.Cancel(); else await Run(true);};
-      rename.Click+=(s,e)=>Rename();
+      rename.Click+=(s,e)=>Guard(Details);
       csv.Click+=(s,e)=>Export();
-      folders.Click+=(s,e)=>{
-        var row=Selected;
-        if(row==null || Network==null || !Network.Active() || !Network.Contains(Lan.Number(IPAddress.Parse(row.IP)))) return;
-        if(MessageBox.Show("Открыть общие папки "+row.IP+" в Проводнике? Windows может использовать текущую учётную запись.","SMB",MessageBoxButtons.OKCancel)==DialogResult.OK)
-          Process.Start("explorer.exe",@"\\"+row.IP);
-      };
+      folders.Click+=(s,e)=>Guard(()=>OpenShare(Selected));
       FormClosing+=(s,e)=>{if(activity!=null)activity.Cancel();};
       if(offline) return;
-      try { if(File.Exists(path)) book=Engine.Json().Deserialize<Dictionary<string,Profile>>(File.ReadAllText(path)) ?? new Dictionary<string,Profile>(); }
-      catch(Exception) {writable=false; MessageBox.Show("Историю не удалось прочитать. Запись отключена для сохранности файла.");}
+      Microsoft.Win32.SystemEvents.UserPreferenceChanged+=SystemThemeChanged;
+      Disposed+=(s,e)=>Microsoft.Win32.SystemEvents.UserPreferenceChanged-=SystemThemeChanged;
       foreach(var lan in Lan.All()) lanBox.Items.Add(lan);
-      if(lanBox.Items.Count==0) {info.Text="Нет подходящей частной сети Ethernet или Wi-Fi (/24…/30).";scan.Enabled=refresh.Enabled=false;return;}
-      lanBox.SelectedIndex=0;
-      lanBox.SelectedIndexChanged+=async (s,e)=>{rows.Clear();Render();await Run(false);};
+      if(lanBox.Items.Count==0) {info.Text=T("Нет подходящей частной сети Ethernet или Wi-Fi (/24…/30).");scan.Enabled=refresh.Enabled=false;return;}
+      lanBox.SelectedIndex=0; ResetNetwork();
+      lanBox.SelectedIndexChanged+=async (s,e)=>{ResetNetwork();rows.Clear();Render();await Run(false);};
       Shown+=async (s,e)=>await Run(false);
     }
     string Key(Device d) { return Network.Id+"|"+d.MAC; }
     void Render() {
       var selected=Selected;
       grid.Rows.Clear();
-      var list=rows.Where(d=>(!local.Checked || Engine.Local(d.MAC)) &&
+      var list=rows.Where(d=>(!unnamed.Checked || String.IsNullOrEmpty(d.Name)) && (!local.Checked || Engine.Local(d.MAC)) &&
         d.Values().Any(v=>(v??"").IndexOf(query.Text,StringComparison.OrdinalIgnoreCase)>=0)).ToList();
       list.Sort((a,b)=>{
         int cmp=sort==0 ? Lan.Number(IPAddress.Parse(a.IP)).CompareTo(Lan.Number(IPAddress.Parse(b.IP))) :
@@ -276,10 +228,14 @@ namespace Lanscaner {
       foreach(var col in grid.Columns.Cast<DataGridViewColumn>()) col.HeaderCell.SortGlyphDirection=SortOrder.None;
       grid.Columns[sort].HeaderCell.SortGlyphDirection=ascending?SortOrder.Ascending:SortOrder.Descending;
       foreach(var d in list) {
-        var r=grid.Rows[grid.Rows.Add(d.Values())]; r.Tag=d;
+        var values=d.Values(); foreach(int index in new[]{4,5,6}) values[index]=T(values[index]);
+        var r=grid.Rows[grid.Rows.Add(values)]; r.Tag=d;
         if(selected!=null && d.IP==selected.IP && d.MAC==selected.MAC) grid.CurrentCell=r.Cells[0];
       }
-      info.Text=String.Format("В списке {0} из {1}    ·    IEEE {2:N0}    ·    Ответили {3}",list.Count,rows.Count,Engine.Vendors.Count,rows.Count(d=>d.Ping=="Ответил"));
+      if(grid.CurrentCell==null && grid.Rows.Count>0)grid.CurrentCell=grid.Rows[0].Cells[0];
+      if(map.Visible) DrawMap(list);
+      
+      info.Text=String.Format(T("В списке ")+ "{0} / {1}    ·    IEEE {2:N0}    ·    Ping {3}",list.Count,rows.Count,Engine.Vendors.Count,rows.Count(d=>d.Ping=="Ответил"));
     }
 
     async Task Run(bool full) {
@@ -288,35 +244,42 @@ namespace Lanscaner {
       var timer=Stopwatch.StartNew();
       activity=new CancellationTokenSource();
       var token=activity.Token;
-      scan.Text="Остановить";
+      scan.Text=T("Остановить"); tools.Enabled=false;actions.ForEach(button=>button.Enabled=false);
       lanBox.Enabled=refresh.Enabled=rename.Enabled=folders.Enabled=csv.Enabled=false;
       try {
-        if(!lan.Active()) throw new IOException("Сеть изменилась. Откройте приложение заново.");
+        if(!lan.Active()) throw new IOException(T("Сеть изменилась"));
         var hits=new HashSet<uint>();
-        var targets=Enumerable.Range(0,(int)(lan.Last-lan.First+1)).Select(i=>lan.First+(uint)i).Where(n=>n!=lan.IP).ToList();
-        if(full) for(int pos=0;pos<targets.Count;pos+=16) {
+        var targets=Enumerable.Range(0,(int)(last-first+1)).Select(i=>first+(uint)i).Where(n=>n!=lan.IP).ToList();
+        if(full) for(int pos=0;pos<targets.Count;pos+=slots) {
           token.ThrowIfCancellationRequested();
-          if(!lan.Active()) throw new IOException("Сеть изменилась. Проверка отменена.");
-          var batch=targets.Skip(pos).Take(16).ToArray();
-          bool[] ok=await Task.WhenAll(batch.Select(Engine.Echo));
+          if(!lan.Active()) throw new IOException(T("Сеть изменилась"));
+          var batch=targets.Skip(pos).Take(slots).ToArray();
+          bool[] ok=await Task.WhenAll(batch.Select(n=>Engine.Echo(n,fast?350:1000)));
           for(int i=0;i<ok.Length;i++) if(ok[i]) hits.Add(batch[i]);
-          if(!IsDisposed) info.Text="Проверено "+(pos+ok.Length)+" из "+targets.Count;
+          if(!IsDisposed) info.Text="Ping "+(pos+ok.Length)+" / "+targets.Count;
         }
         token.ThrowIfCancellationRequested();
         var table=Engine.Neighbors(lan);
         foreach(var ip in hits) if(!table.ContainsKey(ip)) table[ip]="";
-        info.Text="Определение имён…";
-        var output=table.Select(x=>new Device{IP=Lan.Text(x.Key),MAC=x.Value,Vendor=Engine.Lookup(x.Value),
+        info.Text=T("Определение имён…");
+        var output=table.Where(x=>x.Key>=first && x.Key<=last).Select(x=>new Device{IP=Lan.Text(x.Key),MAC=x.Value,Vendor=Engine.Lookup(x.Value),
           Kind=x.Value==""?"—":Engine.Local(x.Value)?"Локальный":"Глобальный",
           Ping=x.Key==lan.IP?"Этот ПК":!full?"Кэш":hits.Contains(x.Key)?"Ответил":"Нет ответа"}).ToList();
         foreach(var d in output) { d.Name="";d.Source="";d.LastSeen=""; }
+        var bios=Discovery.Cached(lan);
         var jobs=output.Select(async d=>{
           var name=d.Ping=="Этот ПК"?Environment.MachineName:await Engine.Resolve(d.IP);
-          if(name!=""){d.Name=name;d.Source=d.Ping=="Этот ПК"?"Windows":"DNS";}
+          d.DNS=name; if(name!=""){d.Name=name;d.Source=d.Ping=="Этот ПК"?"Windows":"DNS";}
         });
         await Task.WhenAll(jobs);
+        var cached=await bios;
+        foreach(var d in output){
+          string name;d.NetBios=cached.TryGetValue(d.IP,out name)?name:"";
+          d.Mdns=discovery.Get(d.IP,5353);d.Ssdp=discovery.Get(d.IP,1900);
+          if(d.MAC=="")ApplyName(d,new Profile());
+        }
         token.ThrowIfCancellationRequested();
-        if(!lan.Active()) throw new IOException("Сеть изменилась. Результаты отброшены.");
+        if(!lan.Active()) throw new IOException(T("Сеть изменилась"));
         foreach(var d in output.Where(d=>d.MAC!="")) {
           Profile p;
           if(!book.TryGetValue(Key(d),out p) || p==null) p=new Profile();
@@ -327,43 +290,38 @@ namespace Lanscaner {
             p.LastIP=d.IP;
             book[Key(d)]=p;
           }
-          if(!String.IsNullOrWhiteSpace(p.Alias)) {d.Name=p.Alias;d.Source="Вручную";}
-          else if(d.Name=="" && p.Name!="") {d.Name=p.Name;d.Source="История";}
-          d.Observations=p.Observations; d.LastSeen=p.LastSeen==DateTime.MinValue?"":p.LastSeen.ToString("yyyy-MM-dd HH:mm");
+          d.Group=p.Group; d.Note=p.Note;
+          ApplyName(d,p); d.Observations=p.Observations; d.LastSeen=p.LastSeen==DateTime.MinValue?"":p.LastSeen.ToString("yyyy-MM-dd HH:mm");
         }
         rows=output;
         Render();
-        info.Text+="    ·    "+timer.Elapsed.TotalSeconds.ToString("N1")+" с";
-        if(full && writable) Engine.Save(path,book);
-      } catch(OperationCanceledException) { if(!IsDisposed)info.Text="Остановлено"; }
-        catch(Exception e) {if(!IsDisposed)info.Text=e.Message;}
+        info.Text+="    ·    "+timer.Elapsed.TotalSeconds.ToString("N1")+T(" с");
+        if(full && writable) RecordScan();
+      } catch(OperationCanceledException) { if(!IsDisposed)info.Text=T("Остановлено"); }
+        catch(Exception e) {if(!IsDisposed){info.Text=e.Message;mode.SelectedIndex=0;}}
       finally {
         activity.Dispose(); activity=null;
-        if(!IsDisposed){scan.Text="Сканировать";lanBox.Enabled=refresh.Enabled=folders.Enabled=csv.Enabled=true;rename.Enabled=writable;}
+        if(!IsDisposed){scan.Text=T("Сканировать");tools.Enabled=true;actions.ForEach(button=>button.Enabled=true);lanBox.Enabled=refresh.Enabled=folders.Enabled=csv.Enabled=true;rename.Enabled=writable;}
       }
     }
 
-    void Rename() {
-      var row=Selected;
-      if(row==null || row.MAC=="" || !writable) return;
-      Profile profile;
-      if(!book.TryGetValue(Key(row),out profile)) profile=new Profile();
-      string name=Microsoft.VisualBasic.Interaction.InputBox("Своё имя для "+row.MAC+" (пустое поле сбросит имя)", "Имя устройства",profile.Alias,-1,-1).Trim();
-      if(name=="" && MessageBox.Show("Сбросить имя?","Имя",MessageBoxButtons.YesNo)!=DialogResult.Yes) return;
-      profile.Alias=name;
-      book[Key(row)]=profile;
-      try{Engine.Save(path,book);} catch(Exception e){MessageBox.Show(e.Message);return;}
-      row.Name=name!=""?name:profile.Name;
-      row.Source=name!=""?"Вручную":profile.Name!=""?"История":"";
-      Render();
+    void ApplyName(Device d,Profile p){
+      d.Name=d.DNS??"";d.Source=d.Name==""?"":d.Ping=="Этот ПК"?"Windows":"DNS";
+      if(d.Name==""&&!String.IsNullOrEmpty(d.Mdns)){d.Name=d.Mdns;d.Source="mDNS";}
+      if(d.Name==""&&!String.IsNullOrEmpty(d.NetBios)){d.Name=d.NetBios;d.Source="NetBIOS";}
+      string lease;
+      if(leases.TryGetValue(d.MAC,out lease)){d.Name=lease;d.Source="OpenWrt";}
+      if(!String.IsNullOrWhiteSpace(p.Alias)){d.Name=p.Alias;d.Source="Вручную";}
+      else if(d.Name==""&&!String.IsNullOrEmpty(p.Name)){d.Name=p.Name;d.Source="История";}
+      ApplyHome(d,p);
     }
     void Export() {
       using(var dialog=new SaveFileDialog{Filter="CSV|*.csv",FileName="lanscaner.csv"}) {
         if(dialog.ShowDialog()!=DialogResult.OK) return;
         try {
           using(var stream=new StreamWriter(dialog.FileName,false,new UTF8Encoding(true))) {
-            stream.WriteLine(String.Join(";",titles.Select(Engine.Cell)));
-            foreach(DataGridViewRow r in grid.Rows) stream.WriteLine(String.Join(";",((Device)r.Tag).Values().Select(Engine.Cell)));
+            stream.WriteLine(String.Join(";",titles.Select(T).Select(Engine.Cell)));
+            foreach(DataGridViewRow r in grid.Rows) stream.WriteLine(String.Join(";",r.Cells.Cast<DataGridViewCell>().Take(titles.Length).Select(c=>Engine.Cell(Convert.ToString(c.Value)))));
           }
         } catch(Exception e) {MessageBox.Show(e.Message);}
       }

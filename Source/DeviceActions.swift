@@ -114,6 +114,30 @@ struct DeviceTarget: Identifiable, Sendable {
       }
     }
   }
+  func terminalURL(for service: Service, result: State?) -> URL? {
+    guard service == .remote else { return nil }
+    return serviceURL(for: service, result: result, scheme: "ssh")
+  }
+
+  func browserURL(for service: Service, result: State?) -> URL? {
+    switch service {
+    case .web, .printer: return serviceURL(for: service, result: result, scheme: "http")
+    case .secureWeb: return serviceURL(for: service, result: result, scheme: "https")
+    case .files, .remote: return nil
+    }
+  }
+
+  private func serviceURL(for service: Service, result: State?, scheme: String) -> URL? {
+    guard result == .open, let address = LocalNetwork.value(ip), address != lan.address,
+          lan.contains(ip), LocalNetwork.ip(address) == ip else { return nil }
+    var url = URLComponents()
+    url.scheme = scheme
+    url.host = ip
+    url.port = Int(service.rawValue)
+    if service != .remote { url.path = "/" }
+    return url.url
+  }
+
   func finderURL(for service: Service, result: State?) -> URL? {
     guard service == .files, result == .open, lan.contains(ip) else { return nil }
     return URL(string: "smb://" + ip)

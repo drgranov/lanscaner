@@ -5,6 +5,33 @@ using System.Collections.Generic;
 using System.Net;
 using System.Windows.Forms;
 namespace Lanscaner {
+  sealed partial class MainWindow {
+    internal void CheckViews(Action<bool,string> check){
+      lanBox.Items.Add(new Lan{IP=0xc0a80110,Mask=0xffffff00,Id="test",Label="LAN"});
+      lanBox.SelectedIndex=0;ResetNetwork();
+      rows.Add(new Device{IP="192.168.1.20",MAC="02:01:02:03:04:05",Name="Lamp",Ping="Ответил"});
+      rows.Add(new Device{IP="192.168.1.3",MAC="00:01:02:03:04:05",Name="",Ping="Кэш"});
+      Render();
+      check(grid.Rows.Count==2 && Selected.IP=="192.168.1.3","numeric IPv4 order");
+      check(grid.Columns[titles.Length].DisplayIndex==1 && grid.Columns[titles.Length+1].DisplayIndex==grid.Columns[2].DisplayIndex+1,"copy buttons");
+      unnamed.Checked=true;check(grid.Rows.Count==1 && Selected.Name=="","unnamed filter");
+      unnamed.Checked=false;local.Checked=true;check(grid.Rows.Count==1 && Selected.Name=="Lamp","private filter");
+      local.Checked=false;
+      foreach(var code in new[]{"en","fr","de","ru"}){
+        language=code;Translate();check(grid.Columns[1].HeaderText==T("Имя") && (code=="ru" || T("Имя")!="Имя"),"language "+code);
+      }
+      var args=new Dictionary<string,object>();
+      var listed=Engine.Json().Serialize(Command("list_devices",args));
+      check(listed.Contains("Lamp")&&!listed.Contains("Note"),"MCP inventory");
+      bool denied=false;
+      try{Command("refresh_devices",args);}catch(InvalidOperationException){denied=true;}
+      check(denied,"read-only MCP");
+      grid.Hide();map.Show();Render();
+      check(map.Controls.Count==2,"map");
+      query.Text="Lamp";check(map.Controls.Count==1,"filtered map");
+      map.Hide();grid.Show();query.Clear();
+    }
+  }
   static class Program {
     static int tests;
     static void Check(bool ok, string name) {
@@ -28,6 +55,26 @@ namespace Lanscaner {
       Check(Lan.Text(Lan.Number(IPAddress.Parse("192.0.2.7")))=="192.0.2.7","ip format");
       string folder=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
       try {
+        Directory.CreateDirectory(folder);
+        ModelTests.Run(Check,Path.Combine(folder,"history.sqlite3"));
+        var home=MainWindow.HomeNames(Engine.Json().Serialize(new{data=new{devices=new[]{
+          new{name="test",name_by_user="Свет",connections=new[]{new[]{"mac","02-01-02-03-04-05"}}}
+        }}}));
+        Check(home["02:01:02:03:04:05"]=="Свет","HA registry");
+        var duplicate=new[]{new{mac="02:01:02:03:04:05",name="one"},new{mac="020102030405",name="two"}};
+        Check(MainWindow.HomeNames(Engine.Json().Serialize(duplicate)).Count==0,"skip ambiguous MAC");
+        var router=new RouterProfile{Host="192.168.1.1",User="test",HTTPS=true};
+        router.Protect("sample_only");
+        var stored=Engine.Json().Serialize(router);
+        Check(!stored.Contains("sample_only") && Engine.Json().Deserialize<RouterProfile>(stored).Reveal()=="sample_only","DPAPI roundtrip");
+        Check(Connector.Names.Distinct().Count()==15,"MCP tool count");
+        bool invalid=false;
+        try{Connector.Validate("scan_network",new Dictionary<string,object>{{"target","x"}});}catch(ArgumentException){invalid=true;}
+        Check(invalid,"no MCP target override");
+        using(var connector=new Connector((name,args)=>"ready")){
+          var msg=Engine.Json().Deserialize<Dictionary<string,object>>("{\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"status\"}}");
+          Check(Engine.Json().Serialize(Connector.Reply(msg)).Contains("ready"),"MCP status");
+        }
         string path=Path.Combine(folder,"test.json");
         var db=new Dictionary<string,Profile>{{"demo",new Profile{Alias="Лампа"}}};
         Engine.Save(path,db);
@@ -39,11 +86,27 @@ namespace Lanscaner {
       using(var window=new MainWindow(true)) {
         window.Show();
         Application.DoEvents();
+        window.CheckViews(Check);
         Check(window.Visible && window.Controls.Count>=3,"start UI");
+        var buttons=window.Controls.OfType<FlowLayoutPanel>().SelectMany(p=>p.Controls.OfType<GlassButton>()).ToList();
+        Check(buttons.Count>=12 && buttons.Count(b=>b.Primary)==1,"glass controls");
+        foreach(var button in buttons) {
+          using(var bitmap=new System.Drawing.Bitmap(button.Width,button.Height)) {
+            foreach(bool night in new[]{false,true}) {
+              button.Night=night;
+              button.Enabled=true;
+              button.DrawToBitmap(bitmap,button.ClientRectangle);
+              button.Enabled=false;
+              button.DrawToBitmap(bitmap,button.ClientRectangle);
+            }
+          }
+        }
+        Check(true,"render glass controls");
         window.Close();
       }
     }
     [STAThread] static int Main(string[] args) {
+      if(args.Length==1 && args[0]=="--mcp")return Connector.Serve();
       bool test=args.Length==1 && args[0]=="--self-test";
       try {
         Application.EnableVisualStyles();
