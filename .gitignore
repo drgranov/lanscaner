@@ -11,3 +11,9 @@ DerivedData/
 LanScan-reference.json
 graphify-out/
 work/
+
+# Distribute tested binaries through GitHub Releases only.
+/lanscaner*.zip
+/SHA256SUMS.txt
+/Windows/lanscaner.exe
+/Windows/test-result.txt
