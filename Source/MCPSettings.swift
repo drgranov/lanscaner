@@ -72,7 +72,7 @@ struct MCPSettings: View {
         Divider()
         Toggle(isOn: $inventory) {
           Text(L("Обновление и сканирование"))
-          Text(L("Кэш, сканирование, мониторинг и загрузка баз IEEE")).font(.caption).foregroundStyle(.secondary)
+          Text(L("Кэш, сканирование, проверка служб, мониторинг и базы IEEE")).font(.caption).foregroundStyle(.secondary)
         }.disabled(!enabled)
         Toggle(isOn: $devices) {
           Text(L("Просмотр и поиск устройств"))

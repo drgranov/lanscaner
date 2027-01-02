@@ -30,6 +30,29 @@ namespace Lanscaner {
       check(map.Controls.Count==2,"map");
       query.Text="Lamp";check(map.Controls.Count==1,"filtered map");
       map.Hide();grid.Show();query.Clear();
+      var peer=rows[0];
+      var extra=new Device{IP="192.168.1.21",MAC=peer.MAC,Name="Lamp",Ping="Ответил"};
+      rows.Add(extra);Render();
+      var id=DeviceRows.RowId(Network.Id,extra);
+      string inventory=Engine.Json().Serialize(Command("list_devices",args));
+      check(inventory.Contains(id) && inventory.Contains(DeviceRows.RowId(Network.Id,peer)),"MCP distinct IDs");
+      var detailArgs=new Dictionary<string,object>{{"id",id}};
+      db=new Store(":memory:");
+      db.Put(ServiceKey(extra),"[]");
+      check(Engine.Json().Serialize(Command("service_history",detailArgs)).Contains("runs"),"MCP select second IP");
+      query.Text=peer.IP;
+      bool hidden=false;
+      try{Command("service_history",detailArgs);}catch(ArgumentException){hidden=true;}
+      check(hidden,"MCP rejects hidden peer");
+      SaveProfile(peer,new Profile{Alias="Desk",Group="Lab",Note="shared"});
+      check(extra.Name=="Desk" && extra.Group=="Lab" && extra.Note=="shared" && rows[1].Name=="","shared edits include hidden IP");
+      query.Clear();grid.Hide();map.Show();Render();
+      var cards=map.Controls.Cast<Control>().Where(c=>((Device)c.Tag).MAC==peer.MAC).ToArray();
+      check(cards.Length==2 && !cards[0].Bounds.IntersectsWith(cards[1].Bounds),"distinct map cards");
+      var loc=cards.Single(c=>c.Tag==extra).Location;
+      query.Text=extra.IP;
+      check(map.Controls.Count==1 && map.Controls[0].Location==loc,"filter retains card position");
+      map.Hide();grid.Show();query.Clear();
     }
   }
   static class Program {
@@ -67,10 +90,14 @@ namespace Lanscaner {
         router.Protect("sample_only");
         var stored=Engine.Json().Serialize(router);
         Check(!stored.Contains("sample_only") && Engine.Json().Deserialize<RouterProfile>(stored).Reveal()=="sample_only","DPAPI roundtrip");
-        Check(Connector.Names.Distinct().Count()==15,"MCP tool count");
+        Check(Connector.Names.Distinct().Count()==17,"MCP tool count");
         bool invalid=false;
         try{Connector.Validate("scan_network",new Dictionary<string,object>{{"target","x"}});}catch(ArgumentException){invalid=true;}
         Check(invalid,"no MCP target override");
+        invalid=false;
+        try{Connector.Validate("check_services",new Dictionary<string,object>{{"id","x"},{"profile","unknown"}});}catch(ArgumentException){invalid=true;}
+        Check(invalid,"no custom profile");
+        Connector.Validate("check_services",new Dictionary<string,object>{{"id","x"},{"profile","router"}});
         using(var connector=new Connector((name,args)=>"ready")){
           var msg=Engine.Json().Deserialize<Dictionary<string,object>>("{\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"status\"}}");
           Check(Engine.Json().Serialize(Connector.Reply(msg)).Contains("ready"),"MCP status");

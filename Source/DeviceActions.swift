@@ -89,9 +89,12 @@ struct DeviceTarget: Identifiable, Sendable {
     case files = 445
     case printer = 631
     case remote = 22
+    case altWeb = 8080, altTLS = 8443
     var id: UInt16 { rawValue }
     var name: String {
       switch self {
+      case .altWeb: return "HTTP"
+      case .altTLS: return "HTTPS"
       case .web: return "HTTP"
       case .secureWeb: return "HTTPS"
       case .files: return "Общие папки · SMB"
@@ -100,7 +103,7 @@ struct DeviceTarget: Identifiable, Sendable {
       }
     }
   }
-  enum State: String {
+  enum State: String, Codable, Sendable {
     case open = "Доступен"
     case refused = "Отказ"
     case timeout = "Нет ответа"
@@ -121,8 +124,8 @@ struct DeviceTarget: Identifiable, Sendable {
 
   func browserURL(for service: Service, result: State?) -> URL? {
     switch service {
-    case .web, .printer: return serviceURL(for: service, result: result, scheme: "http")
-    case .secureWeb: return serviceURL(for: service, result: result, scheme: "https")
+    case .web, .altWeb, .printer: return serviceURL(for: service, result: result, scheme: "http")
+    case .secureWeb, .altTLS: return serviceURL(for: service, result: result, scheme: "https")
     case .files, .remote: return nil
     }
   }
@@ -169,5 +172,53 @@ struct DeviceTarget: Identifiable, Sendable {
       return .unavailable
     }
     return .classify(code)
+  }
+}
+
+enum ServiceProfile: String, CaseIterable, Sendable {
+  case quick, extended, router, nas, printer, server, camera
+  var services: [DeviceTarget.Service] {
+    switch self {
+    case .quick: return [.web,.secureWeb,.files,.printer,.remote]
+    case .extended: return DeviceTarget.Service.allCases
+    case .router: return [.web,.secureWeb]
+    case .nas: return [.files,.web,.secureWeb]
+    case .printer: return [.printer,.web,.secureWeb]
+    case .server: return [.remote,.web,.secureWeb,.files]
+    case .camera: return [.web,.secureWeb,.altWeb,.altTLS]
+    }
+  }
+}
+
+struct ServiceSample: Codable, Sendable {
+  let port: UInt16
+  let state: DeviceTarget.State
+  let ms: Double
+  var previous: DeviceTarget.State?
+  var lost: Bool { previous == .open && state != .open }
+  var changed: Bool { previous != nil && previous != state }
+}
+struct ServiceRun: Identifiable, Codable, Sendable {
+  let id: UUID
+  let date: Date
+  let profile: String
+  let address: String
+  var samples: [ServiceSample]
+  mutating func compare(_ log: [Self]) {
+    for index in samples.indices {
+      let port = samples[index].port
+      samples[index].previous = log.lazy.compactMap { $0.samples.first { $0.port == port } }.first?.state
+    }
+  }
+  static func csv(_ log: [Self]) -> String {
+    var lines = ["utc,ipv4,profile,port,state,ms,previous"]
+    let format = ISO8601DateFormatter()
+    for run in log {
+      for row in run.samples {
+        lines.append([format.string(from: run.date),run.address,run.profile,String(row.port),row.state.rawValue,
+          String(format:"%.1f",locale:Locale(identifier:"en_US_POSIX"),row.ms),row.previous?.rawValue ?? ""].joined(separator:","))
+      }
+    }
+    return lines.joined(separator:"\r\n")+"\r\n"
   }
 }

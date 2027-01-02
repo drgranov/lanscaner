@@ -1933,5 +1933,50 @@
     "en": "Disconnected",
     "de": "Getrennt",
     "fr": "Déconnecté"
+  },
+  "Быстрый": {
+    "en": "Quick",
+    "de": "Schnell",
+    "fr": "Rapide"
+  },
+  "Расширенный": {
+    "en": "Extended",
+    "de": "Erweitert",
+    "fr": "Étendu"
+  },
+  "Роутер": {
+    "en": "Router",
+    "de": "Router",
+    "fr": "Routeur"
+  },
+  "Принтер": {
+    "en": "Printer",
+    "de": "Drucker",
+    "fr": "Imprimante"
+  },
+  "Сервер": {
+    "en": "Server",
+    "de": "Server",
+    "fr": "Serveur"
+  },
+  "IP-камера": {
+    "en": "IP camera",
+    "de": "IP-Kamera",
+    "fr": "Caméra IP"
+  },
+  "Служба недоступна": {
+    "en": "Service unavailable",
+    "de": "Dienst nicht erreichbar",
+    "fr": "Service indisponible"
+  },
+  "Остановить мониторинг": {
+    "en": "Stop monitoring",
+    "de": "Überwachung beenden",
+    "fr": "Arrêter la surveillance"
+  },
+  "Кэш, сканирование, проверка служб, мониторинг и базы IEEE": {
+    "en": "Cache, scanning, service checks, monitoring and IEEE registries",
+    "de": "Cache, Scans, Dienstprüfung, Überwachung und IEEE-Register",
+    "fr": "Cache, analyse, vérification des services, surveillance et registres IEEE"
   }
 }

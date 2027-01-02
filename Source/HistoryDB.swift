@@ -51,6 +51,7 @@ final class HistoryDB {
         try run("PRAGMA user_version=1")
       }
     } else if version != "1" { throw CocoaError(.fileReadUnsupportedScheme) }
+    try run("CREATE TABLE IF NOT EXISTS service_log (target TEXT PRIMARY KEY, payload TEXT NOT NULL)")
     if fm.fileExists(atPath: legacy.path) && !fm.fileExists(atPath: backup.path) {
       try fm.moveItem(at: legacy, to: backup)
     }
@@ -117,6 +118,7 @@ final class HistoryDB {
     try transaction {
       try sync(archive)
       if clearing {
+        try run("DELETE FROM service_log")
         try run("DELETE FROM positions")
         for file in [backup, legacy] where FileManager.default.fileExists(atPath: file.path) {
           try FileManager.default.removeItem(at: file)
@@ -143,6 +145,12 @@ final class HistoryDB {
       bindings[r[0],default: []].append(try decoder.decode(ScanArchive.Binding.self, from: Data(r[1].utf8)))
     }
     return ScanArchive(records: records, bindings: bindings, profiles: profiles)
+  }
+  func serviceLog(_ target: String) throws -> String? {
+    try run("SELECT payload FROM service_log WHERE target=?", [target]).first?.first
+  }
+  func saveServiceLog(_ target: String, json: String) throws {
+    try run("INSERT OR REPLACE INTO service_log(target,payload) VALUES(?,?)", [target,json])
   }
   func layout(_ scope: String) throws -> [String:MapPoint] {
     var points = [String:MapPoint]()

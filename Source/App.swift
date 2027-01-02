@@ -68,6 +68,7 @@ struct Dashboard: View {
   @State private var interfaces = LocalNetwork.current()
   @State private var monitor = false
   @StateObject private var history = HistoryStore()
+  @StateObject private var health = ServiceHealth()
   @State private var showMap = false
   @State private var showHistory = false
   @State private var remoteMonitor = false
@@ -351,7 +352,7 @@ struct Dashboard: View {
       }
       HStack(spacing: 0) {
         if showMap {
-          NetworkMap(devices: list, scope: scopeLabel, directory: history.directory,
+          NetworkMap(devices: list, scope: scopeLabel, directory: history.directory, serviceRuns: health.latest,
                      selection: $selection, details: $showDetail).id(scopeLabel + "/" + String(history.layoutRevision) + language.rawValue)
         } else {
         Table(list, selection: $selection, sortOrder: $sort, columnCustomization: $layout) {
@@ -452,6 +453,11 @@ struct Dashboard: View {
       Divider()
       HStack {
         if loading { ProgressView().controlSize(.small) }
+        if let watch = health.watch {
+          Button { health.watch = nil } label: {
+            Label("TCP · " + watch.profile.title + " · " + String(watch.minutes) + " min",systemImage:"stop.circle")
+          }.help(L("Остановить мониторинг"))
+        }
         Text(localizedStatus(status)).lineLimit(2)
         Button { showConnector = true } label: {
           MCPBadge(bridge: bridge, enabled: localMCP).id(language)
@@ -498,6 +504,35 @@ struct Dashboard: View {
         if interval > 0 {
           monitor = false
           if !loading { refresh(scan: true, requireCurrentNetwork: true) }
+        }
+      }
+      .onChange(of:scopeLabel) { health.reset() }
+      .onChange(of:history.layoutRevision) { health.reset() }
+      .task(id:health.watch) {
+        guard let pinned = health.watch else { return }
+        while !Task.isCancelled {
+          do { try await Task.sleep(for:.seconds(60 * pinned.minutes)) } catch { return }
+          guard health.watch == pinned else { return }
+          if loading || health.busy != nil { continue }
+          guard let target = scoped.compactMap({DeviceTarget($0,networks:interfaces)}).first(where:{ServiceHealth.key(scopeLabel,$0) == pinned.key}),
+                (try? DeviceTarget.validate(target.lan)) != nil else {
+            health.watch = nil
+            status = "Мониторинг остановлен · сеть изменилась"
+            return
+          }
+          let samePeer = await Task.detached {
+            guard let cache = try? Inventory.read("arp") else { return false }
+            return Inventory.parse(cache,vendors:[:]).contains {
+              $0.network == target.lan.interface && $0.addresses.contains(target.ip) && $0.mac == target.mac
+            }
+          }.value
+          guard health.watch == pinned, !Task.isCancelled else { return }
+          guard samePeer else {
+            health.watch = nil
+            status = "Мониторинг остановлен · сеть изменилась"
+            return
+          }
+          health.start(target,scope:scopeLabel,profile:pinned.profile,history:history)
         }
       }
       .task(id: interval) {
@@ -555,7 +590,7 @@ struct Dashboard: View {
         }
       }
       .sheet(item: $wakeNetwork) { lan in WakePanel(lan: lan, label: wakeLabel, mac: wakeMAC) }
-      .sheet(item: $portTarget) { target in PortsPanel(target: target, announced: advertised) }
+      .sheet(item: $portTarget) { target in PortsPanel(target: target, announced: advertised,scope: scopeLabel,health: health,history: history) }
       .sheet(isPresented: $showRegistry) { VendorPanel(store: registry) }
       .sheet(isPresented: $showHome) { homePanel(rows(scoped, includeAll: true)) }
       .sheet(isPresented: $showAI) { AssistantPanel(report: report, key: $sessionKey) }
@@ -1176,6 +1211,23 @@ extension Dashboard {
       return result(["error": "Проверьте разрешения MCP и закройте окно настроек"])
     }
     let list = rows(scoped)
+    if tool == "check_services" || tool == "service_history" {
+      guard shareDevices,let id = args["id"] as? String,let row = list.first(where:{$0.id == id}),
+            let target = DeviceTarget(row,networks:interfaces) else {return result(["error":"Choose a visible local device"])}
+      let key = ServiceHealth.key(scopeLabel,target)
+      if tool == "check_services" {
+        guard allowInventory, !loading, health.busy == nil, args.count == 2,
+          let name = args["profile"] as? String, let profile = ServiceProfile(rawValue:name),
+          (try? DeviceTarget.validate(target.lan)) != nil else {return result(["error":"Check inventory permission, profile and activity"])}
+        health.start(target,scope:scopeLabel,profile:profile,history:history)
+        return result(["running":true,"profile":name])
+      }
+      guard args.count == 1,let log = try? health.log(key,history) else {return result(["error":"History unavailable"])}
+      let encoder = JSONEncoder()
+      encoder.dateEncodingStrategy = .iso8601
+      guard let data = try? encoder.encode(log),let runs = try? JSONSerialization.jsonObject(with:data) else {return result(["error":"History unavailable"])}
+      return result(["runs":runs,"running":health.busy == key,"monitorMinutes":health.watch?.key == key ? health.watch?.minutes ?? 0 : 0])
+    }
     if let command = InventoryCommand(rawValue: tool) {
       return result(inventoryReply(command, args, list: list))
     }

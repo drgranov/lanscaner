@@ -4,6 +4,7 @@ struct NetworkMap: View {
   let devices: [Device]
   let scope: String
   let directory: URL
+  let serviceRuns: [String:ServiceRun]
   @Binding var selection: String?
   @Binding var details: Bool
   @State private var saved = [String:MapPoint]()
@@ -79,7 +80,10 @@ struct NetworkMap: View {
         Text(d.v4.isEmpty ? d.v6 : d.v4).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
         HStack(spacing: 4) {
           Circle().fill(color(d)).frame(width: 6, height: 6)
-          Text(status(d)).font(.caption2).foregroundStyle(color(d))
+          let key = scope + "|" + d.network + "/" + d.v4 + "/" + d.mac
+          let ports = serviceRuns[key]?.samples.filter { $0.state == .open }.map { String($0.port) }.joined(separator:", ") ?? ""
+          Text(ports.isEmpty ? status(d) : "TCP " + ports).font(.caption2).foregroundStyle(color(d))
+            .help(status(d) + " · TCP " + ports)
         }
       }.lineLimit(1)
       Spacer(minLength: 0)

@@ -15,7 +15,7 @@ using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 [assembly:AssemblyTitle("lanscaner")]
-[assembly:AssemblyVersion("0.7.7.0")]
+[assembly:AssemblyVersion("0.8.0.0")]
 
 namespace Lanscaner {
   static partial class Engine {
@@ -152,7 +152,7 @@ namespace Lanscaner {
       Render();
     }
     internal MainWindow(bool offline) {
-      Text="lanscaner   ·   0.7.7";
+      Text="lanscaner   ·   0.8.0";
       Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
       Font=new Font("Segoe UI",10);
       StartPosition=FormStartPosition.CenterScreen;
@@ -213,7 +213,7 @@ namespace Lanscaner {
       lanBox.SelectedIndexChanged+=async (s,e)=>{ResetNetwork();rows.Clear();Render();await Run(false);};
       Shown+=async (s,e)=>await Run(false);
     }
-    string Key(Device d) { return Network.Id+"|"+d.MAC; }
+    string Key(Device d) { return DeviceRows.ProfileKey(Network.Id,d.MAC); }
     void Render() {
       var selected=Selected;
       grid.Rows.Clear();
@@ -280,19 +280,7 @@ namespace Lanscaner {
         }
         token.ThrowIfCancellationRequested();
         if(!lan.Active()) throw new IOException(T("Сеть изменилась"));
-        foreach(var d in output.Where(d=>d.MAC!="")) {
-          Profile p;
-          if(!book.TryGetValue(Key(d),out p) || p==null) p=new Profile();
-          if(full) {
-            p.Observations++;
-            if(d.Ping=="Ответил" || d.Ping=="Этот ПК") p.LastSeen=DateTime.Now;
-            if(d.Name!="") p.Name=d.Name;
-            p.LastIP=d.IP;
-            book[Key(d)]=p;
-          }
-          d.Group=p.Group; d.Note=p.Note;
-          ApplyName(d,p); d.Observations=p.Observations; d.LastSeen=p.LastSeen==DateTime.MinValue?"":p.LastSeen.ToString("yyyy-MM-dd HH:mm");
-        }
+        DeviceRows.Observe(lan.Id,output,book,full,DateTime.Now,ApplyName);
         rows=output;
         Render();
         info.Text+="    ·    "+timer.Elapsed.TotalSeconds.ToString("N1")+T(" с");
@@ -305,6 +293,17 @@ namespace Lanscaner {
       }
     }
 
+    void SaveProfile(Device selected,Profile updated){
+      var copy=new Dictionary<string,Profile>(book);
+      copy[Key(selected)]=updated;
+      db.Put("profiles",Engine.Json().Serialize(copy));
+      book=copy;
+      foreach(var d in rows.Where(item=>item.MAC==selected.MAC)){
+        d.Note=updated.Note;d.Group=updated.Group;
+        ApplyName(d,updated);
+      }
+      Render();
+    }
     void ApplyName(Device d,Profile p){
       d.Name=d.DNS??"";d.Source=d.Name==""?"":d.Ping=="Этот ПК"?"Windows":"DNS";
       if(d.Name==""&&!String.IsNullOrEmpty(d.Mdns)){d.Name=d.Mdns;d.Source="mDNS";}

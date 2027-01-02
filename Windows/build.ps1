@@ -10,7 +10,7 @@ $arguments = @(
   '/resource:..\Registries\MA-S.json,MA-S', '/resource:..\Registries\IAB.json,IAB',
   '/resource:..\Languages.json,Languages',
   'Program.cs', 'Lanscaner.cs', 'GlassButton.cs', 'Workspace.cs', 'History.cs',
-  'Actions.cs', 'Store.cs', 'Sources.cs', 'Connector.cs', 'Integrations.cs', 'Model.cs', 'Strings.cs', 'ModelTests.cs', 'Registry.cs', 'Routers.cs', 'Discovery.cs'
+  'Actions.cs', 'Store.cs', 'Sources.cs', 'Connector.cs', 'Integrations.cs', 'Model.cs', 'Strings.cs', 'ModelTests.cs', 'Registry.cs', 'Routers.cs', 'Discovery.cs', 'Services.cs', 'DeviceRows.cs', 'NetworkMap.cs'
 )
 & $csc @arguments
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }

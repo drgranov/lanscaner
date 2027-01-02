@@ -73,10 +73,21 @@ struct PortsPanel: View {
   @Environment(\.dismiss) var dismiss
   let target: DeviceTarget
   let announced: String
-  @State private var results = [DeviceTarget.Service: DeviceTarget.State]()
-  @State private var current: DeviceTarget.Service?
+  let scope: String
+  @ObservedObject var health: ServiceHealth
+  @ObservedObject var history: HistoryStore
+  @State private var profile = ServiceProfile.quick
+  @State private var records = [ServiceRun]()
   @State private var error = ""
-  @State private var task: Task<Void, Never>?
+  @State private var showLog = false
+  var key: String { ServiceHealth.key(scope,target) }
+  var results: [DeviceTarget.Service: DeviceTarget.State] {
+    var rows = [DeviceTarget.Service: DeviceTarget.State]()
+    for sample in records.first?.samples ?? [] {
+      if let service = DeviceTarget.Service(rawValue:sample.port) { rows[service] = sample.state }
+    }
+    return rows
+  }
   private func openBrowser(_ service: DeviceTarget.Service) {
     guard let url = target.browserURL(for: service, result: results[service]) else { return }
     do {
@@ -110,97 +121,112 @@ struct PortsPanel: View {
     } catch { self.error = L(error.localizedDescription) }
   }
 
-  func run() {
-    results = [:]
-    error = ""
-    task = Task {
-      defer {
-        task = nil
-        current = nil
-      }
-      do {
-        for service in DeviceTarget.Service.allCases {
-          try Task.checkCancellation()
-          current = service
-          let result = try await Task.detached { try target.check(service) }.value
-          try Task.checkCancellation()
-          results[service] = result
-        }
-      } catch is CancellationError { error = L("Проверка остановлена") } catch {
-        self.error = L(error.localizedDescription)
-      }
+  func reload() {
+    do { records = try health.log(key,history) }
+    catch { self.error = error.localizedDescription }
+  }
+  func export() {
+    let save = NSSavePanel()
+    save.nameFieldStringValue = "services-" + target.ip + ".csv"
+    if save.runModal() == .OK, let url = save.url {
+      do { try ServiceRun.csv(records).write(to:url,atomically:true,encoding:.utf8) }
+      catch { self.error = error.localizedDescription }
     }
   }
+  var watching: Bool { health.watch?.key == key }
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Label(L("Проверка TCP-портов"), systemImage: "cable.connector").font(.title2.bold())
-      Text(
-        (target.name == target.ip
-          ? [target.ip, target.lan.interface] : [target.name, target.ip, target.lan.interface])
-          .joined(separator: "   ·   ")
-      ).lineLimit(2)
-        .textSelection(.enabled)
-      Divider()
-      ForEach(DeviceTarget.Service.allCases) { service in
-        if let url = target.finderURL(for: service, result: results[service]) {
-          Button {
-            openService(service)
-          } label: {
-            HStack(spacing: 8) {
-              Text(String(service.rawValue)).monospacedDigit().frame(width: 44, alignment: .leading)
-              Text(L(service.name))
-              Spacer()
-              Text(L("Доступен")).foregroundStyle(Theme.success)
-              Label(L("Открыть в Finder"), systemImage: "folder").foregroundStyle(Color.accentColor)
-            }.frame(height: 26).contentShape(Rectangle())
-          }.buttonStyle(.plain).accessibilityLabel(L("Открыть общие папки SMB в Finder"))
-            .help(L("Открыть ") + url.absoluteString + L(" в Finder"))
-        } else {
-          HStack {
-            Text(String(service.rawValue)).monospacedDigit().frame(width: 44, alignment: .leading)
-            Text(L(service.name))
-            Spacer()
-            if service == current {
-              ProgressView().controlSize(.small)
-            } else if let url = target.terminalURL(for: service, result: results[service])
-                       ?? target.browserURL(for: service, result: results[service]) {
-              let ssh = service == .remote
-              let action = (ssh ? L("Подключиться в Терминале") : L("Открыть в браузере")) + " · " + url.absoluteString
-              Button {
-                if ssh { openService(service) } else { openBrowser(service) }
-              } label: {
-                HStack(spacing: 5) {
-                  Text(L("Доступен")).underline()
-                  Image(systemName: ssh ? "terminal" : "arrow.up.right.square")
-                }.foregroundStyle(Theme.success).contentShape(Rectangle())
-              }
-              .buttonStyle(.plain)
-              .accessibilityLabel(action).help(action)
-            } else if let state = results[service] {
-              Text(L(state.rawValue)).foregroundStyle(state == .open ? Theme.success : Color.secondary)
-            } else {
-              Text("—").foregroundStyle(.secondary)
-            }
-          }.frame(height: 20)
-        }
-      }
-      Divider()
-      if !announced.isEmpty {
-        Text(L("Объявлены через Bonjour · ") + announced).textSelection(.enabled)
-      }
-      Text(
-        L("Проверяется только TCP-соединение с выбранным устройством. Отсутствие ответа за секунду не означает, что порт закрыт.")
-      ).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-      if !error.isEmpty { Text(localizedStatus(error)).foregroundStyle(Theme.warning) }
+    VStack(alignment:.leading,spacing:12) {
+      Label(L("Проверка TCP-портов"),systemImage:"cable.connector").font(.title2.bold())
+      Text(target.name + "   ·   " + target.ip + "   ·   " + target.lan.interface).lineLimit(1)
       HStack {
-        Button(L("Закрыть")) { dismiss() }.glassControls().keyboardShortcut(.cancelAction)
+        Picker("",selection:$profile) {
+          ForEach(ServiceProfile.allCases,id:\.self) { p in Text(p.title).tag(p) }
+        }.labelsHidden().frame(width:160).disabled(health.busy != nil || watching)
+        Button(L("История")) { showLog.toggle() }.glassControls()
+        Button(L("Экспорт CSV")) { export() }.disabled(records.isEmpty)
         Spacer()
-        if let task {
-          Button(L("Остановить")) { task.cancel() }
-        } else {
-          Button(results.isEmpty ? L("Проверить порты") : L("Повторить")) { run() }.glassAction()
+        if let date = records.first?.date { Text(date,style:.time).foregroundStyle(.secondary) }
+      }
+      Divider()
+      if showLog {
+        ScrollView {
+          LazyVStack(alignment:.leading,spacing:8) {
+            if records.isEmpty { Text(L("Нет записей")) }
+            ForEach(records) { run in
+              Text(run.date.formatted() + " · " + (ServiceProfile(rawValue:run.profile)?.title ?? run.profile)).bold()
+              ForEach(run.samples,id:\.port) { row in
+                HStack {
+                  Text(String(row.port)).frame(width:48,alignment:.leading)
+                  if row.changed, let old = row.previous { Text(L(old.rawValue)+" →").foregroundStyle(.secondary) }
+                  Text(L(row.state.rawValue))
+                  Spacer()
+                  Text(String(format:"%.1f ms",row.ms))
+                }
+              }
+              Divider()
+            }
+          }
+        }.frame(height:255)
+      } else {
+        ForEach(profile.services) { service in
+          HStack {
+            Text(String(service.rawValue)).frame(width:48,alignment:.leading)
+            Text(L(service.name)).lineLimit(1)
+            Spacer()
+            if let row = records.first?.samples.first(where:{ $0.port == service.rawValue }) {
+              Text(String(format:"%.1f ms",row.ms)).monospacedDigit().foregroundStyle(.secondary)
+              if row.changed, let old = row.previous { Text(L(old.rawValue)+" →").font(.caption) }
+              if row.state == .open {
+                Button {
+                  if service == .remote || service == .files { openService(service) } else { openBrowser(service) }
+                } label: {
+                  Label(L("Доступен"),systemImage:service == .remote ? "terminal" : service == .files ? "folder" : "arrow.up.right.square")
+                    .foregroundStyle(Theme.success)
+                }.buttonStyle(.plain)
+              } else { Text(L(row.state.rawValue)).foregroundStyle(row.lost ? Theme.warning : .secondary) }
+            } else { Text("—") }
+          }.frame(height:23)
         }
       }
-    }.padding(24).frame(width: 490).background(Theme.panel).onDisappear { task?.cancel() }
+      Divider()
+      HStack {
+        Menu(L("Мониторинг") + " · " + (watching ? String(health.watch?.minutes ?? 0)+" min" : L("Выкл"))) {
+          Button(L("Выкл")) { health.watch = nil }
+          ForEach([1,5,15],id:\.self) { n in
+            Button(L("Каждые {0} мин",n)) {
+              health.watch = .init(key:key,profile:profile,minutes:n)
+              health.start(target,scope:scope,profile:profile,history:history)
+            }
+          }
+        }.disabled(target.mac.isEmpty || health.busy != nil || (health.watch != nil && !watching))
+        Toggle(L("Уведомления macOS"), isOn:Binding(get:{history.alerts},set:{ value in Task {await history.setAlerts(value)} }))
+      }
+      if let pinned = health.watch {
+        HStack {
+          Text(pinned.key + " · " + pinned.profile.title).font(.caption).lineLimit(1)
+          Spacer()
+          Button(L("Остановить")) { health.watch = nil }
+        }
+      }
+      if !announced.isEmpty { Text("Bonjour · "+announced).font(.caption) }
+      Text(L("Проверяется только TCP-соединение с выбранным устройством. Отсутствие ответа за секунду не означает, что порт закрыт.")).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+      if !error.isEmpty || !health.problem.isEmpty { Text(error.isEmpty ? health.problem : error).foregroundStyle(Theme.warning) }
+      HStack {
+        Button(L("Закрыть")) { dismiss() }.keyboardShortcut(.cancelAction)
+        Spacer()
+        if health.busy == key {
+          ProgressView().controlSize(.small)
+          Button(L("Остановить")) { health.cancel() }
+        } else {
+          Button(L("Проверить порты")) {
+            showLog = false
+            error = ""
+            health.start(target,scope:scope,profile:profile,history:history)
+          }.glassAction().disabled(health.busy != nil)
+        }
+      }
+    }.padding(22).frame(width:620).background(Theme.panel)
+      .onAppear { reload(); if let w = health.watch, watching { profile = w.profile } }
+      .onChange(of:health.latest[key]?.id) { reload() }
   }
 }

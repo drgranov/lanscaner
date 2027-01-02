@@ -90,6 +90,9 @@ namespace Lanscaner {
           monitor.Start();
         }
       };
+      stopWatchButton=Add(bottom,"TCP",StopWatch);stopWatchButton.Visible=false;
+      labels.Remove(stopWatchButton);
+      SetupWatch();
       tools.Controls.Add(mode);
       tools.Controls.Add(notifications);labels[notifications]=notifications.Text;
       map.Paint+=(s,e)=>{
@@ -157,7 +160,7 @@ namespace Lanscaner {
       if(connector!=null)StopSharing();
       if(discovery!=null)discovery.Dispose();
       if(!offlineMode)discovery=new Discovery(Network);
-      leases.Clear();fast=true;slots=12;
+      StopWatch();serviceBadges.Clear();leases.Clear();fast=true;slots=12;
       first=Network.First;last=Network.Last;
       if(db==null)return;
       Guard(()=>{
@@ -204,7 +207,7 @@ namespace Lanscaner {
           uint x,y;
           if(!ValidRange(a.Text,b.Text,out x,out y))throw new ArgumentException(Lan.Text(Network.First)+" … "+Lan.Text(Network.Last));
           if(db!=null)db.Put("range:"+Network.Id,String.Join("|",a.Text,b.Text,quick.SelectedIndex==0?"1":"0",parallel.Text));
-          mode.SelectedIndex=0;first=x;last=y;fast=quick.SelectedIndex==0;slots=(int)parallel.SelectedItem;
+          StopWatch();mode.SelectedIndex=0;first=x;last=y;fast=quick.SelectedIndex==0;slots=(int)parallel.SelectedItem;
           rows.Clear();Render();f.DialogResult=DialogResult.OK;
         });
         if(f.ShowDialog(this)==DialogResult.OK)refresh.PerformClick();

@@ -127,7 +127,7 @@ namespace Lanscaner {
           count++;
         }
         db.Put("profiles",Engine.Json().Serialize(updated));book=updated;
-        foreach(var d in rows){Profile p;if(book.TryGetValue(Key(d),out p))ApplyHome(d,p);}
+        foreach(var d in rows){Profile p;if(!String.IsNullOrEmpty(d.MAC) && book.TryGetValue(Key(d),out p))ApplyHome(d,p);}
         Render();MessageBox.Show(T("Умный дом")+" · "+count);
       }
     }

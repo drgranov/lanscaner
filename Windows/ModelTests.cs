@@ -14,13 +14,60 @@ namespace Lanscaner {
       } finally {File.Delete(path);}
     }
 #endif
+    static void CheckRows(Action<bool,string> check){
+      string mac="02:00:00:00:00:01";
+      var first=new Device{IP="192.0.2.5",MAC=mac,Ping="Нет ответа"};
+      var second=new Device{IP="192.0.2.6",MAC=mac,Ping="Ответил"};
+      var other=new Device{IP=first.IP,MAC="02:00:00:00:00:02"};
+      var rows=new List<Device>{first,second};
+      string id=DeviceRows.RowId("wifi",second);
+      check(id!=DeviceRows.RowId("wifi",first) && DeviceRows.Resolve("wifi",rows,id)==second,"distinct targets for one MAC");
+      check(id!=DeviceRows.RowId("lan",second),"adapter isolation");
+      check(DeviceRows.RowId("wifi",other)!=DeviceRows.RowId("wifi",first),"reassigned IP cannot inherit id");
+      bool rejected=false;
+      try{DeviceRows.Resolve("wifi",new[]{first},id);}catch(ArgumentException){rejected=true;}
+      check(rejected,"filtered target cannot select another IP");
+      var missing=new Device{IP=first.IP,MAC=""};
+      check(DeviceRows.RowId("wifi",missing)!=DeviceRows.RowId("wifi",first),"unknown MAC isolated");
+      var book=new Dictionary<string,Profile>();
+      var now=DateTime.UtcNow;
+      DeviceRows.Observe("wifi",rows,book,true,now,(d,p)=>{});
+      check(book.Count==1 && first.Observations==1 && second.Observations==1 && book.Values.Single().LastSeen==now,"one observation per MAC and scan");
+      DeviceRows.Observe("wifi",rows,book,false,now.AddSeconds(5),(d,p)=>{});
+      check(book.Values.Single().Observations==1,"cache does not add observations");
+      using(var db=new Store(":memory:")){
+        db.Put("map:demo|"+mac,"14,22");
+        var old=CardLayout.Arrange("demo",rows,900,db.Get);
+        check(old[first].X==14 && CardLayout.Free(old[second],new[]{old[first]}),"legacy card placement without overlap");
+        db.Put(CardLayout.Key("demo",first),"120,85");
+        db.Put(CardLayout.Key("demo",second),"450,85");
+        rows.Reverse();
+        var moved=CardLayout.Arrange("demo",rows,600,db.Get);
+        check(moved[first].X==120 && moved[second].X==450,"per-address positions survive reorder");
+        db.Put(CardLayout.Key("demo",second),"122,88");
+        var conflict=CardLayout.Arrange("demo",rows,180,db.Get);
+        check(CardLayout.Free(conflict[first],new[]{conflict[second]}),"resolve saved card collision");
+      }
+    }
     internal static void Run(Action<bool,string> check,string path){
+      CheckRows(check);
       var csv="Registry,Assignment,Organization Name,Organization Address\r\nMA-L,ABCDEF,\"Lights, Inc\",X\r\n";
       var raw=System.Text.Encoding.UTF8.GetBytes(csv);
       check(MainWindow.ParseRegistry(new MemoryStream(raw),6,1)["ABCDEF"]=="Lights, Inc","IEEE quoted field");
       bool bad=false;
       try{MainWindow.ParseRegistry(new MemoryStream(raw),6,2);}catch(InvalidDataException){bad=true;}
       check(bad,"IEEE partial download rejected");
+      check(ServiceRun.Ports("quick").Length==5 && ServiceRun.Ports("extended").Length==7,"service profiles");
+      check(ServiceRun.Ports("router").SequenceEqual(new[]{80,443}),"web only router");
+      var log=new List<ServiceRun>();
+      foreach(string state in new[]{"Доступен","Отказ","Отказ"}){
+        var item=new ServiceRun{profile="nas",address="192.168.1.2",date="2027",samples=new[]{new ServiceSample{port=445,state=state,ms=3.5}}};
+        item.AppendTo(log);
+      }
+      check(log[1].samples[0].Lost && !log[0].samples[0].Lost,"service loss without repeats");
+      check(ServiceRun.Csv(log).Contains("445,Отказ,3.5,Доступен"),"service CSV");
+      for(int n=0;n<105;n++)new ServiceRun{samples=new ServiceSample[0]}.AppendTo(log);
+      check(log.Count==100,"service retention");
       var lan=new Lan{IP=0xc0a80114,Mask=0xffffff00};
       var record=new byte[]{0,0,132,0,0,0,0,1,0,0,0,0,2,112,99,5,108,111,99,97,108,0,0,1,0,1,0,0,0,60,0,4,192,168,1,4};
       var sender=System.Net.IPAddress.Parse("192.168.1.4");

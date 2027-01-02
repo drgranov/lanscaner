@@ -8,6 +8,7 @@ namespace Lanscaner {
   public sealed class Profile {
     public string Name = "", Alias = "", LastIP = "", Note="", Home="", Link="", Group="";
     public DateTime LastSeen;
+    internal Profile Copy(){return (Profile)MemberwiseClone();}
     public int Observations;
   }
 

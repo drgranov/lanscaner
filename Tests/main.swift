@@ -360,4 +360,14 @@ blank.mdns = "Tablet.local"
 check(blank.displayName == blank.mdns && blank.confidence == "probable", "blank alias preserves observed name")
 let signedMAC = "+2:11:22:33:44:55"
 check(!book.bind(scope:"test", mac:signedMAC, name:"Fake", members:[signedMAC]), "signed MAC octet rejected")
+check(ServiceProfile.quick.services.count == 5 && ServiceProfile.extended.services.count == 7, "profiles")
+check(ServiceProfile.router.services == [.web,.secureWeb], "router web only")
+var baseline = ServiceRun(id:UUID(),date:Date(),profile:"quick",address:"192.168.4.70",samples:[ServiceSample(port:445,state:.open,ms:1)])
+var failedService = ServiceRun(id:UUID(),date:Date(),profile:"nas",address:"192.168.4.70",samples:[ServiceSample(port:445,state:.refused,ms:2)])
+failedService.compare([baseline])
+check(failedService.samples[0].lost,"loss after profile change")
+var repeated = failedService
+repeated.compare([failedService,baseline])
+check(!repeated.samples[0].lost && !repeated.samples[0].changed,"no duplicate notification")
+check(ServiceRun.csv([failedService]).contains("445,Отказ,2.0,Доступен"),"service CSV")
 print(count, "passed")
